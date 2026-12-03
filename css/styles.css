@@ -214,14 +214,14 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 
 /* ---------- Practice setup ---------- */
 .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 14px; }
 .chip {
-  border: 1.5px solid var(--line); background: var(--card); padding: 8px 16px; border-radius: 999px;
-  font-family: var(--math); font-size: 1.05rem; color: var(--muted); transition: all 0.12s;
+  border: 1.5px solid var(--line); background: var(--card); padding: 5px 9px; border-radius: var(--seg-r);
+  font-family: var(--math); font-size: 0.92rem; color: var(--muted); transition: all 0.12s;
 }
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .chip:hover { border-color: var(--accent); }
-.chip-block { display: flex; flex-direction: column; align-items: center; width: fit-content; max-width: 100%; }
+.chip-block { display: flex; flex-direction: column; align-items: center; width: fit-content; max-width: 100%; margin: 0 auto; }
 .chip-actions { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
 .small-btn {
   border: 1px solid var(--line); background: var(--card); padding: 5px 14px; border-radius: var(--card-inner-r);
@@ -402,8 +402,12 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 @keyframes fade { from { opacity: 0; } }
 
 /* ---------- Responsive ---------- */
+/* below this width the two setup cards stack, so all six arc functions still fit on one line */
+@media (max-width: 960px) {
+  .setup-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 860px) {
-  .circle-layout, .setup-grid { grid-template-columns: 1fr; }
+  .circle-layout { grid-template-columns: 1fr; }
   .info-card { position: static; }
   .res-row { grid-template-columns: 26px 1fr; }
   .res-row .res-a, .res-row .res-circle { grid-column: 2; }
