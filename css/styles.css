@@ -321,6 +321,11 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 .prompt .paren { font-size: 1.5em; font-weight: 300; color: var(--ink); }
 .coef { display: inline-flex; align-items: center; margin-right: 4px; }
 .prompt .mathv { font-size: 1em; }
+/* Stacked fractions next to a function name are set smaller, like inline math: sin 4π⁄5 */
+.prompt .frac, #modal-title .frac, .res-q .frac { font-size: 0.7em; line-height: 1.15; margin: 0 3px; }
+.prompt .frac .num, #modal-title .frac .num, .res-q .frac .num { border-bottom-width: 1px; padding: 0 2px 1px; }
+.prompt .frac .den, #modal-title .frac .den, .res-q .frac .den { padding: 2px 2px 0; }
+.prompt .fn { margin-left: 2px; }
 
 .answer-area {
   display: flex; align-items: center; justify-content: center; gap: 12px; margin: 18px auto 4px;
