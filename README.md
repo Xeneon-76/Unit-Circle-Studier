@@ -1,4 +1,4 @@
-# Trig Values Study
+# Unit Circle Study
 
 A small study app for unit-circle trig values. It's plain HTML, CSS and JavaScript, with no build step and nothing to install.
 
