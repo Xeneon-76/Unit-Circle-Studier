@@ -405,7 +405,7 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 .res-q { font-family: var(--math); font-size: 1.15rem; display: flex; align-items: center; }
 .res-q .paren { color: var(--ink); }
 .res-a { display: flex; align-items: center; gap: 6px; }
-.lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
+.lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); font-weight: 700; }
 
 /* ---------- Modal ---------- */
 .modal {
