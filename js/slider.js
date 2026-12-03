@@ -147,7 +147,8 @@
           btn.appendChild(suf);
         }
         const edit = document.createElement("input");
-        edit.type = "number";
+        edit.type = "text"; // plain text box: no up/down spinner arrows
+        edit.addEventListener("input", () => { edit.value = edit.value.replace(/\D/g, ""); }); // digits only
         edit.className = "odo-edit hidden";
         edit.inputMode = "numeric";
         wrap.appendChild(btn);
