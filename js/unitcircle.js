@@ -82,7 +82,7 @@
 
     // Arrow marker for the sweep arc
     const defs = el("defs", {}, svg);
-    const m = el("marker", { id: "uc-arrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs);
+    const m = el("marker", { id: "uc-arrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 3.2, markerHeight: 3.2, orient: "auto-start-reverse" }, defs);
     el("path", { d: "M 0 0 L 10 5 L 0 10 z", class: "uc-arrowhead" }, m);
 
     // Points + labels
@@ -102,7 +102,7 @@
         const cx = px(d, R + 62), cy = py(d, R + 60);
         text(g, cx, cy, coordText(d), "uc-coord");
       }
-      el("circle", { cx: px(d), cy: py(d), r: selNorm === d ? 6.5 : 4.5, class: "uc-dot" }, g);
+      el("circle", { cx: px(d), cy: py(d), r: selNorm === d ? 4.5 : 3, class: "uc-dot" }, g);
       if (opts.onSelect) {
         // Generous invisible hit target
         const hit = el("circle", { cx: px(d, R + 8), cy: py(d, R + 8), r: 17, class: "uc-hit", tabindex: 0, role: "button", "aria-label": d + " degrees" }, g);
@@ -114,20 +114,26 @@
 
     // Coordinates of the selected point, on top
     if (hasSel && !opts.showCoords) {
-      // Along the radius at 62% length, nudged sideways so it doesn't sit on the line
+      // Along the radius at 46% length, nudged sideways so it sits inside the circle, off the line
       const th = T.rad(selNorm + 90);
-      const x = px(selNorm, 62) + 13 * Math.cos(th);
-      const y = py(selNorm, 62) - 13 * Math.sin(th);
+      const x = px(selNorm, 46) + 13 * Math.cos(th);
+      const y = py(selNorm, 46) - 13 * Math.sin(th);
       const bg = el("rect", { class: "uc-sel-coord-bg" }, svg);
       const t = text(svg, x, y, coordText(selNorm), "uc-sel-coord");
-      requestAnimationFrame(() => {
+      // Oval (capsule) around the coordinates, with some breathing room
+      const fit = () => {
         try {
           const b = t.getBBox();
-          bg.setAttribute("x", b.x - 3); bg.setAttribute("y", b.y - 1);
-          bg.setAttribute("width", b.width + 6); bg.setAttribute("height", b.height + 2);
-          bg.setAttribute("rx", 3);
-        } catch (e) { /* not rendered yet */ }
-      });
+          if (!b.width) return false;
+          const padX = 7, padY = 3.5;
+          const h = b.height + padY * 2;
+          bg.setAttribute("x", b.x - padX); bg.setAttribute("y", b.y - padY);
+          bg.setAttribute("width", b.width + padX * 2); bg.setAttribute("height", h);
+          bg.setAttribute("rx", h / 2); bg.setAttribute("ry", h / 2);
+          return true;
+        } catch (e) { return false; }
+      };
+      if (!fit()) requestAnimationFrame(fit); // not laid out yet
     }
 
     return svg;

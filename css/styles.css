@@ -182,7 +182,7 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 .uc-axis { stroke: var(--muted); stroke-width: 0.8; opacity: 0.6; }
 .uc-circle { fill: none; stroke: var(--ink); stroke-width: 1.4; }
 .uc-spoke { stroke: var(--line); stroke-width: 0.6; }
-.uc-dot { fill: var(--card); stroke: var(--accent); stroke-width: 1.8; transition: r 0.15s; }
+.uc-dot { fill: var(--card); stroke: var(--accent); stroke-width: 1.4; transition: r 0.15s; }
 .uc-point.selected .uc-dot { fill: var(--accent); }
 .uc-label { font-family: var(--math); fill: var(--ink); }
 .uc-label-rad { font-size: 9.5px; font-weight: 600; }
@@ -194,14 +194,13 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 .interactive .uc-point:hover .uc-dot { fill: var(--accent-soft); }
 .interactive .uc-point.selected:hover .uc-dot { fill: var(--accent); }
 .uc-hit:focus-visible { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 2; }
-.uc-radius { stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; }
+.uc-radius { stroke: var(--marker); stroke-width: 2.2; stroke-linecap: round; }
 .uc-leg { stroke-width: 2; stroke-dasharray: 4 3; }
-.uc-leg-sin { stroke: var(--sin); }
-.uc-leg-cos { stroke: var(--cos); }
-.uc-sweep { fill: none; stroke: var(--warn); stroke-width: 1.6; }
+.uc-leg-sin, .uc-leg-cos { stroke: var(--marker); }
+.uc-sweep { fill: none; stroke: var(--warn); stroke-width: 1.4; }
 .uc-arrowhead { fill: var(--warn); }
 .uc-sel-coord { font-family: var(--math); font-size: 9.5px; font-weight: 700; fill: var(--accent); }
-.uc-sel-coord-bg { fill: var(--card); opacity: 0.9; }
+.uc-sel-coord-bg { fill: var(--card); stroke: var(--ink); stroke-width: 1; }
 
 .info-card { position: sticky; top: 84px; }
 .info-head { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 14px; }

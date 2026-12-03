@@ -45,7 +45,7 @@
         const d = lead ? 0 : +ch;
         // each column turns over 10x slower than the one to its right
         const colSpeed = speed / Math.pow(10, place);
-        const blur = clamp((colSpeed - 6) / 10, 0, 2.6);
+        const blur = clamp((colSpeed - 14) / 40, 0, 0.6);
         strip.style.transitionDuration = instant ? "0ms, 0ms" : fast ? "90ms, 120ms" : "320ms, 160ms";
         strip.style.transform = "translateY(" + -d * DIGIT_H + "em)";
         strip.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : "none";
