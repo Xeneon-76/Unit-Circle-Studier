@@ -240,6 +240,11 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 }
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .chip:hover { border-color: var(--accent); }
+.fn-section { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.fn-section:last-of-type { border-bottom: 0; padding-bottom: 4px; }
+.fn-section > .check { font-weight: 600; font-size: 0.95rem; }
+.set-opts { transition: opacity 0.2s; }
+.set-opts.disabled { opacity: 0.4; pointer-events: none; }
 .chip-block { display: flex; flex-direction: column; align-items: center; width: fit-content; max-width: 100%; margin: 0 auto; }
 .chip-actions { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
 .small-btn {

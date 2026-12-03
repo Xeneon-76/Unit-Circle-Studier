@@ -19,7 +19,7 @@ and visit http://localhost:8765.
 
 ## Practice
 
-- Pick **Regular functions** (angle → value) or **Arc functions** (value → angle), then turn individual functions on or off.
+- Check **Regular functions** (angle → value), **Arc functions** (value → angle), or both to mix them, and pick which functions from each set to include.
 - Answer box: typing `/` starts a fraction, and Backspace in an empty denominator removes it. Type `pi` for π and `sqrt` for √, or use the π and √ buttons. Press **undefined** when the value doesn't exist.
 - When you miss a question, the correct answer appears as text along with a unit-circle popup showing where the angle is.
 

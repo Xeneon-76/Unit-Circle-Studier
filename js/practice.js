@@ -17,6 +17,8 @@
     timerSecs: 30,
     feedback: "immediate",
     coef: "none",
+    regularOn: true,
+    arcOn: false,
   };
 
   // Coefficients put in front of the function when that setting is on
@@ -31,6 +33,11 @@
   function loadSettings() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+      if (s.mode && s.regularOn === undefined) {
+        s.regularOn = s.mode !== "arc";
+        s.arcOn = s.mode === "arc";
+      }
+      delete s.mode;
       return Object.assign({}, DEFAULTS, s);
     } catch (e) {
       return Object.assign({}, DEFAULTS);
@@ -44,33 +51,49 @@
 
   /* =================== Setup screen =================== */
 
-  function fnList() { return settings.mode === "arc" ? T.ARC_FUNCS : T.FUNCS; }
-  function selectedFns() { return settings.mode === "arc" ? settings.arcFns : settings.regularFns; }
-  function setSelectedFns(list) {
-    if (settings.mode === "arc") settings.arcFns = list; else settings.regularFns = list;
+  // The two function sets, each switched on with its own checkbox
+  const SETS = {
+    regular: { list: T.FUNCS, fns: "regularFns", on: "regularOn" },
+    arc: { list: T.ARC_FUNCS, fns: "arcFns", on: "arcOn" },
+  };
+
+  function setFns(kind, list) {
+    settings[SETS[kind].fns] = SETS[kind].list.filter((f) => list.includes(f));
     saveSettings();
   }
 
   function renderChips() {
-    const sel = selectedFns();
-    $("fn-chips").innerHTML = fnList().map((f) =>
-      '<button class="chip' + (sel.includes(f) ? " on" : "") + '" data-fn="' + f + '" aria-pressed="' + sel.includes(f) + '">' + f + "</button>"
-    ).join("");
-    $("fn-chips").querySelectorAll(".chip").forEach((c) =>
-      c.addEventListener("click", () => {
-        const f = c.dataset.fn;
-        const cur = selectedFns().slice();
-        const i = cur.indexOf(f);
-        if (i >= 0) cur.splice(i, 1); else cur.push(f);
-        setSelectedFns(fnList().filter((x) => cur.includes(x)));
-        renderChips();
-      })
-    );
+    Object.keys(SETS).forEach((kind) => {
+      const set = SETS[kind];
+      const sel = settings[set.fns];
+      const row = $(kind + "-chips");
+      row.innerHTML = set.list.map((f) =>
+        '<button class="chip' + (sel.includes(f) ? " on" : "") + '" data-fn="' + f + '" aria-pressed="' + sel.includes(f) + '">' + f + "</button>"
+      ).join("");
+      row.querySelectorAll(".chip").forEach((c) =>
+        c.addEventListener("click", () => {
+          const cur = settings[set.fns].slice();
+          const i = cur.indexOf(c.dataset.fn);
+          if (i >= 0) cur.splice(i, 1); else cur.push(c.dataset.fn);
+          setFns(kind, cur);
+          renderChips();
+        })
+      );
+      $(kind + "-on").checked = settings[set.on];
+      $(kind + "-opts").classList.toggle("disabled", !settings[set.on]);
+    });
     $("fn-error").textContent = "";
   }
 
+  /** Functions that will be asked: the selected ones from each switched-on set. */
+  function activeSets() {
+    return {
+      regular: settings.regularOn ? settings.regularFns.slice() : [],
+      arc: settings.arcOn ? settings.arcFns.slice() : [],
+    };
+  }
+
   function syncSetupUI() {
-    App.setSeg("#mode-seg", document.querySelector('#mode-seg [data-mode="' + settings.mode + '"]'));
     App.setSeg("#unit-seg", document.querySelector('#unit-seg [data-unit="' + settings.unit + '"]'));
     App.setSeg("#timer-mode-seg", document.querySelector('#timer-mode-seg [data-tmode="' + settings.timerMode + '"]'));
     App.setSeg("#coef-seg", document.querySelector('#coef-seg [data-coef="' + settings.coef + '"]'));
@@ -86,12 +109,9 @@
     const btns = [...document.querySelectorAll(groupSel + " .seg-btn")];
     btns.forEach((b) =>
       b.addEventListener("click", () => {
-        const dir = Math.sign(btns.indexOf(b) - btns.findIndex((x) => x.classList.contains("active")));
         settings[key] = b.dataset[attr];
         saveSettings();
         syncSetupUI();
-        // switching function sets slides the new set in from that side
-        if (key === "mode") { App.swipe(document.querySelector(".chip-block"), dir); }
       })
     );
   }
@@ -147,22 +167,19 @@
     };
   }
 
-  function buildPool(mode, fns) {
+  function buildPool(sets) {
     const pool = [];
-    fns.forEach((fn) => {
-      if (mode === "regular") {
-        T.ANGLES.filter((d) => d < 360).forEach((deg) => pool.push({ kind: "regular", fn, deg }));
-      } else {
-        T.ARC_TABLE[fn].forEach((r) => pool.push({ kind: "arc", fn, deg: r.deg, input: r.input }));
-      }
-    });
+    sets.regular.forEach((fn) =>
+      T.ANGLES.filter((d) => d < 360).forEach((deg) => pool.push({ kind: "regular", fn, deg })));
+    sets.arc.forEach((fn) =>
+      T.ARC_TABLE[fn].forEach((r) => pool.push({ kind: "arc", fn, deg: r.deg, input: r.input })));
     return pool;
   }
 
   const specKey = (s) => s.kind + s.fn + s.deg + (s.input || "");
 
-  function buildRound(mode, fns, count) {
-    const pool = buildPool(mode, fns);
+  function buildRound(sets, count) {
+    const pool = buildPool(sets);
     const out = [];
     let bag = [];
     while (out.length < count) {
@@ -631,26 +648,32 @@
   /* =================== Init =================== */
 
   function startFromSettings() {
-    const fns = selectedFns();
-    if (!fns.length) {
+    const sets = activeSets();
+    if (!settings.regularOn && !settings.arcOn) {
+      $("fn-error").textContent = "Turn on regular or arc functions.";
+      return;
+    }
+    if (!sets.regular.length && !sets.arc.length) {
       $("fn-error").textContent = "Pick at least one function.";
       return;
     }
-    quiz.mode = settings.mode;
-    quiz.fns = fns.slice();
-    startRound(buildRound(settings.mode, fns, settings.count));
+    quiz.sets = sets;
+    startRound(buildRound(sets, settings.count));
   }
 
   function init() {
     initEditor();
-    bindSeg("#mode-seg", "mode", "mode");
     bindSeg("#unit-seg", "unit", "unit");
     bindSeg("#timer-mode-seg", "tmode", "timerMode");
     bindSeg("#feedback-seg", "fb", "feedback");
     bindSeg("#coef-seg", "coef", "coef");
 
-    $("fn-all").addEventListener("click", () => { setSelectedFns(fnList().slice()); renderChips(); });
-    $("fn-none").addEventListener("click", () => { setSelectedFns([]); renderChips(); });
+    document.querySelectorAll("[data-all]").forEach((b) =>
+      b.addEventListener("click", () => { setFns(b.dataset.all, SETS[b.dataset.all].list); renderChips(); }));
+    document.querySelectorAll("[data-none]").forEach((b) =>
+      b.addEventListener("click", () => { setFns(b.dataset.none, []); renderChips(); }));
+    Object.keys(SETS).forEach((kind) =>
+      $(kind + "-on").addEventListener("change", (e) => { settings[SETS[kind].on] = e.target.checked; saveSettings(); renderChips(); }));
 
     sliders.count = new MomentumSlider($("q-count-slider"), {
       min: 1, max: 60, step: 1, editMin: 1, editMax: 200, value: settings.count, label: "Number of questions",
@@ -675,7 +698,7 @@
     $("submit-btn").addEventListener("click", () => (quiz.locked ? next() : submit()));
     $("quit-btn").addEventListener("click", () => finish("Practice ended early"));
 
-    $("again-btn").addEventListener("click", () => startRound(buildRound(quiz.mode, quiz.fns, quiz.questions.length)));
+    $("again-btn").addEventListener("click", () => startRound(buildRound(quiz.sets, quiz.questions.length)));
     $("missed-btn").addEventListener("click", () => {
       const missed = quiz.questions.filter((q) => !q.correct).map(freshCopy);
       if (missed.length) startRound(shuffle(missed));

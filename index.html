@@ -72,15 +72,28 @@
         <div class="setup-grid">
           <div class="card">
             <h2>Question set</h2>
-            <div class="seg wide" id="mode-seg">
-              <button class="seg-btn active" data-mode="regular">Regular functions</button>
-              <button class="seg-btn" data-mode="arc">Arc functions</button>
+            <div class="fn-section">
+              <label class="check"><input type="checkbox" id="regular-on" /> Regular functions</label>
+              <div class="set-opts" id="regular-opts">
+                <div class="chip-block">
+                  <div class="chip-row" id="regular-chips"></div>
+                  <div class="chip-actions">
+                    <button class="small-btn" data-all="regular">Select all</button>
+                    <button class="small-btn" data-none="regular">Clear</button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="chip-block">
-              <div class="chip-row" id="fn-chips"></div>
-              <div class="chip-actions">
-                <button class="small-btn" id="fn-all">Select all</button>
-                <button class="small-btn" id="fn-none">Clear</button>
+            <div class="fn-section">
+              <label class="check"><input type="checkbox" id="arc-on" /> Arc functions</label>
+              <div class="set-opts" id="arc-opts">
+                <div class="chip-block">
+                  <div class="chip-row" id="arc-chips"></div>
+                  <div class="chip-actions">
+                    <button class="small-btn" data-all="arc">Select all</button>
+                    <button class="small-btn" data-none="arc">Clear</button>
+                  </div>
+                </div>
               </div>
             </div>
             <p class="error-text" id="fn-error"></p>
