@@ -162,7 +162,7 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
   padding: 10px 12px; font-weight: 700; font-size: 0.92rem; font-family: var(--math);
 }
 .trig-table td { padding: 7px 12px; border-top: 1px solid var(--line); }
-.trig-table td.ang { font-weight: 600; }
+.trig-table td.ang { font-weight: 400; }
 .trig-table tbody tr:hover td { background: var(--accent-soft); }
 .trig-table tr.axis td { background: color-mix(in srgb, var(--bg) 60%, transparent); }
 .trig-table tr.q1 + tr.axis td, .trig-table tr.q2 + tr.axis td, .trig-table tr.q3 + tr.axis td, .trig-table tr.q4 + tr.axis td {
@@ -185,11 +185,11 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 .uc-dot { fill: var(--card); stroke: var(--accent); stroke-width: 1.4; transition: r 0.15s; }
 .uc-point.selected .uc-dot { fill: var(--accent); }
 .uc-label { font-family: var(--math); fill: var(--ink); }
-.uc-label-rad { font-size: 9.5px; font-weight: 600; }
+.uc-label-rad { font-size: 9.5px; font-weight: 400; }
 .uc-label-deg { font-size: 7.5px; fill: var(--muted); }
-.uc-point.selected .uc-label { fill: var(--accent); font-weight: 700; }
+.uc-point.selected .uc-label { fill: var(--accent); }
 .uc-coord { font-family: var(--math); font-size: 7px; fill: var(--muted); }
-.uc-point.selected .uc-coord { fill: var(--accent); font-weight: 700; }
+.uc-point.selected .uc-coord { fill: var(--accent); }
 .uc-hit { fill: transparent; cursor: pointer; outline: none; }
 .interactive .uc-point:hover .uc-dot { fill: var(--accent-soft); }
 .interactive .uc-point.selected:hover .uc-dot { fill: var(--accent); }
@@ -204,7 +204,7 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 
 .info-card { position: sticky; top: 84px; }
 .info-head { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 14px; }
-.info-angle { font-size: 1.8rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.info-angle { font-size: 1.8rem; font-weight: 400; display: flex; align-items: center; gap: 6px; }
 .info-angle .muted { font-size: 1.1rem; font-weight: 400; }
 .info-point { margin-top: 8px; font-size: 1.05rem; display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .fn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

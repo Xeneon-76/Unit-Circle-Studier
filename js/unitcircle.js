@@ -46,8 +46,9 @@
     }, container);
 
     // Axes and circle
-    el("line", { x1: -R - 18, y1: 0, x2: R + 18, y2: 0, class: "uc-axis" }, svg);
-    el("line", { x1: 0, y1: -R - 18, x2: 0, y2: R + 18, class: "uc-axis" }, svg);
+    // axes stop at the circle so they don't run into the angle labels
+    el("line", { x1: -R, y1: 0, x2: R, y2: 0, class: "uc-axis" }, svg);
+    el("line", { x1: 0, y1: -R, x2: 0, y2: R, class: "uc-axis" }, svg);
     el("circle", { cx: 0, cy: 0, r: R, class: "uc-circle" }, svg);
 
     // Faint spokes
