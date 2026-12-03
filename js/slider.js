@@ -1,22 +1,22 @@
-/* Momentum slider: drag or flick the thumb, and it glides with friction.
-   The value is shown on a rolling-digit counter that blurs while it changes fast. */
+/* Momentum slider drawn as a number line with an orange position marker.
+   Drag or flick it and it glides with friction. The value shows above it in
+   rolling-digit boxes that blur while they change fast. */
 (function () {
   "use strict";
 
-  const FRICTION = 0.9945;       // velocity multiplier per millisecond while gliding
+  const FRICTION = 0.9915;       // velocity multiplier per millisecond while gliding
+  const FLING = 0.55;            // share of the release speed carried into the glide
   const SAMPLE_MS = 90;          // pointer history used to measure the flick speed
   const DIGIT_H = 1.25;          // em height of one digit row
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+  /** One box of rolling digits. */
   class Odometer {
-    constructor(host, digits) {
-      this.host = host;
+    constructor(host, digits, pad) {
       this.cols = [];
-      this.speed = 0;            // smoothed value-change rate, units per second
-      this.lastChange = 0;
+      this.pad = pad;
       this.value = null;
-      this.idle = null;
       for (let i = 0; i < digits; i++) {
         const col = document.createElement("span");
         col.className = "odo-col";
@@ -33,34 +33,21 @@
       }
     }
 
-    set(value, instant) {
-      const now = performance.now();
-      if (this.value !== null && value !== this.value && !instant) {
-        const dt = Math.max(16, now - this.lastChange) / 1000;
-        const inst = Math.abs(value - this.value) / dt;
-        this.speed = this.speed * 0.55 + inst * 0.45;
-      }
-      this.lastChange = now;
+    /** speed: how fast this box's number is changing, in units per second. */
+    set(value, speed, instant) {
       this.value = value;
-      this.render(instant);
-      clearTimeout(this.idle);
-      // once changes stop, let the speed (and blur) settle back to zero
-      this.idle = setTimeout(() => { this.speed = 0; this.render(false); }, 140);
-    }
-
-    render(instant) {
-      const str = String(Math.round(this.value)).padStart(this.cols.length, " ");
-      const fast = this.speed > 25;
+      const str = String(Math.round(value)).padStart(this.cols.length, this.pad);
+      const fast = speed > 25;
       this.cols.forEach(({ col, strip, place }, i) => {
         const ch = str[i];
         const lead = ch === " ";
         col.classList.toggle("lead", lead);
         const d = lead ? 0 : +ch;
         // each column turns over 10x slower than the one to its right
-        const colSpeed = this.speed / Math.pow(10, place);
+        const colSpeed = speed / Math.pow(10, place);
         const blur = clamp((colSpeed - 6) / 10, 0, 2.6);
-        strip.style.transitionDuration = instant ? "0ms" : (fast ? "90ms, 120ms" : "320ms, 160ms");
-        strip.style.transform = "translateY(" + (-d * DIGIT_H) + "em)";
+        strip.style.transitionDuration = instant ? "0ms, 0ms" : fast ? "90ms, 120ms" : "320ms, 160ms";
+        strip.style.transform = "translateY(" + -d * DIGIT_H + "em)";
         strip.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : "none";
       });
     }
@@ -68,74 +55,143 @@
 
   class MomentumSlider {
     /**
-     * opts: { min, max, step, value, editMin, editMax, suffix, label, onChange(value) }
-     * The slider covers min..max; typing into the number can go to editMin..editMax.
+     * opts:
+     *   min, max, step     – slider range
+     *   editMin, editMax   – range allowed when typing a value
+     *   label              – text shown above the line
+     *   parts              – value boxes: [{ digits, pad, suffix, get(v), compose(v, typed), speedScale }]
+     *   ticks              – { minor, mid, major, label(v) } spacing of number-line marks
+     *   onChange(value)
      */
     constructor(host, opts) {
-      this.o = Object.assign({ min: 0, max: 100, step: 1, suffix: "", label: "Value" }, opts);
+      this.o = Object.assign({ min: 0, max: 100, step: 1, label: "" }, opts);
       if (this.o.editMin === undefined) this.o.editMin = this.o.min;
       if (this.o.editMax === undefined) this.o.editMax = this.o.max;
-      this.value = this.snap(clamp(this.o.value ?? this.o.min, this.o.editMin, this.o.editMax));
-      this.pos = clamp(this.value, this.o.min, this.o.max);   // continuous thumb position
+      if (!this.o.parts) {
+        this.o.parts = [{ digits: String(this.o.editMax).length, pad: " ", get: (v) => v, compose: (v, n) => n }];
+      }
+      this.value = Math.round(clamp(this.o.value ?? this.o.min, this.o.editMin, this.o.editMax));
+      this.pos = clamp(this.value, this.o.min, this.o.max);   // continuous marker position
       this.vel = 0;
       this.dragging = false;
       this.raf = null;
       this.samples = [];
+      this.speed = 0;
+      this.lastChange = 0;
+      this.idle = null;
 
       host.classList.add("ms");
       host.innerHTML =
-        '<div class="ms-track"><div class="ms-fill"></div>' +
-        '<div class="ms-thumb" tabindex="0" role="slider"></div></div>' +
-        '<button type="button" class="odo" title="Click to type a value"><span class="odo-digits"></span>' +
-        (this.o.suffix ? '<span class="odo-suffix">' + this.o.suffix + "</span>" : "") + "</button>" +
-        '<input class="odo-edit hidden" type="number" inputmode="numeric" />';
+        '<div class="ms-head"><span class="ms-label"></span><div class="ms-values"></div></div>' +
+        '<div class="ms-track"><div class="ms-line"><div class="ms-marker" tabindex="0" role="slider"></div></div></div>';
       this.host = host;
+      host.querySelector(".ms-label").textContent = this.o.label;
       this.track = host.querySelector(".ms-track");
-      this.fill = host.querySelector(".ms-fill");
-      this.thumb = host.querySelector(".ms-thumb");
-      this.odoBtn = host.querySelector(".odo");
-      this.edit = host.querySelector(".odo-edit");
-      this.thumb.setAttribute("aria-label", this.o.label);
-      this.thumb.setAttribute("aria-valuemin", this.o.min);
-      this.thumb.setAttribute("aria-valuemax", this.o.max);
-      this.edit.min = this.o.editMin;
-      this.edit.max = this.o.editMax;
+      this.line = host.querySelector(".ms-line");
+      this.marker = host.querySelector(".ms-marker");
+      this.marker.setAttribute("aria-label", this.o.label || "Value");
+      this.marker.setAttribute("aria-valuemin", this.o.min);
+      this.marker.setAttribute("aria-valuemax", this.o.max);
 
-      this.odo = new Odometer(host.querySelector(".odo-digits"), String(this.o.editMax).length);
-      this.odo.set(this.value, true);
+      this.buildTicks();
+      this.buildParts(host.querySelector(".ms-values"));
+      this.showValue(true);
       this.draw();
       this.bind();
+    }
+
+    frac(v) { return (clamp(v, this.o.min, this.o.max) - this.o.min) / (this.o.max - this.o.min); }
+
+    buildTicks() {
+      const t = this.o.ticks;
+      if (!t) return;
+      const frag = document.createDocumentFragment();
+      const start = Math.ceil(this.o.min / t.minor) * t.minor;
+      for (let v = start; v <= this.o.max + 1e-9; v += t.minor) {
+        const kind = v % t.major === 0 ? "major" : t.mid && v % t.mid === 0 ? "mid" : "minor";
+        const left = (this.frac(v) * 100).toFixed(3) + "%";
+        const tick = document.createElement("span");
+        tick.className = "ms-tick " + kind;
+        tick.style.left = left;
+        frag.appendChild(tick);
+        if (kind === "major" && t.label) {
+          const lab = document.createElement("span");
+          lab.className = "ms-tlabel";
+          lab.style.left = left;
+          lab.textContent = t.label(v);
+          frag.appendChild(lab);
+        }
+      }
+      this.line.insertBefore(frag, this.marker);
+    }
+
+    buildParts(wrap) {
+      this.parts = this.o.parts.map((part, i) => {
+        if (i > 0) {
+          const sep = document.createElement("span");
+          sep.className = "ms-sep";
+          sep.textContent = ":";
+          wrap.appendChild(sep);
+        }
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "odo";
+        btn.title = "Click to type a value";
+        const digits = document.createElement("span");
+        digits.className = "odo-digits";
+        btn.appendChild(digits);
+        if (part.suffix) {
+          const suf = document.createElement("span");
+          suf.className = "odo-suffix";
+          suf.textContent = part.suffix;
+          btn.appendChild(suf);
+        }
+        const edit = document.createElement("input");
+        edit.type = "number";
+        edit.className = "odo-edit hidden";
+        edit.inputMode = "numeric";
+        wrap.appendChild(btn);
+        wrap.appendChild(edit);
+        const odo = new Odometer(digits, part.digits, part.pad || " ");
+        const p = Object.assign({ speedScale: 1 }, part, { btn, edit, odo });
+        this.bindEdit(p);
+        return p;
+      });
+    }
+
+    showValue(instant) {
+      this.parts.forEach((p) => p.odo.set(p.get(this.value), this.speed * p.speedScale, instant));
+      this.marker.setAttribute("aria-valuenow", this.value);
+    }
+
+    /** Record a new value: track how fast it is changing so the digits can blur. */
+    commit(v, quiet) {
+      const now = performance.now();
+      const dt = Math.max(16, now - this.lastChange) / 1000;
+      this.speed = this.speed * 0.55 + (Math.abs(v - this.value) / dt) * 0.45;
+      this.lastChange = now;
+      this.value = v;
+      this.showValue(false);
+      clearTimeout(this.idle);
+      this.idle = setTimeout(() => { this.speed = 0; this.showValue(false); }, 140);
+      if (!quiet && this.o.onChange) this.o.onChange(v);
     }
 
     snap(v) { return Math.round(v / this.o.step) * this.o.step; }
 
     valueAt(clientX) {
-      const r = this.track.getBoundingClientRect();
+      const r = this.line.getBoundingClientRect();
       const f = clamp((clientX - r.left) / r.width, 0, 1);
       return this.o.min + f * (this.o.max - this.o.min);
     }
 
-    draw() {
-      const f = (clamp(this.pos, this.o.min, this.o.max) - this.o.min) / (this.o.max - this.o.min);
-      const pct = (f * 100).toFixed(3) + "%";
-      this.thumb.style.left = pct;
-      this.fill.style.width = pct;
-      this.thumb.setAttribute("aria-valuenow", this.value);
-    }
+    draw() { this.marker.style.left = (this.frac(this.pos) * 100).toFixed(3) + "%"; }
 
-    /** Move the thumb to a continuous position and update the value if it crossed a step. */
     moveTo(p) {
       this.pos = clamp(p, this.o.min, this.o.max);
       const v = this.snap(this.pos);
-      // the value can sit above the slider's max when it was typed in; dragging takes over again
       if (v !== this.value) this.commit(v);
       this.draw();
-    }
-
-    commit(v, instant) {
-      this.value = v;
-      this.odo.set(v, instant);
-      if (this.o.onChange) this.o.onChange(v);
     }
 
     stopGlide() {
@@ -155,21 +211,20 @@
         if (p <= this.o.min || p >= this.o.max) { p = clamp(p, this.o.min, this.o.max); this.vel = 0; }
         this.moveTo(p);
         if (Math.abs(this.vel) > range * 0.00002) this.raf = requestAnimationFrame(step);
-        else this.settle();
+        else this.easeTo(clamp(this.snap(this.pos), this.o.min, this.o.max), 160);
       };
       this.raf = requestAnimationFrame(step);
     }
 
-    /** Ease the thumb onto the exact snapped value. */
-    settle() {
-      const from = this.pos, to = clamp(this.snap(this.pos), this.o.min, this.o.max);
+    /** Ease the marker to a position without changing the value. */
+    easeTo(to, ms) {
+      const from = this.pos;
       const t0 = performance.now();
       const step = (now) => {
-        const k = Math.min(1, (now - t0) / 160);
+        const k = Math.min(1, (now - t0) / ms);
         this.pos = from + (to - from) * (1 - Math.pow(1 - k, 3));
         this.draw();
-        if (k < 1) this.raf = requestAnimationFrame(step);
-        else this.raf = null;
+        this.raf = k < 1 ? requestAnimationFrame(step) : null;
       };
       this.raf = requestAnimationFrame(step);
     }
@@ -184,10 +239,10 @@
         this.dragging = true;
         this.host.classList.add("dragging");
         this.track.setPointerCapture(e.pointerId);
-        this.thumb.focus({ preventScroll: true });
+        this.marker.focus({ preventScroll: true });
         const at = this.valueAt(e.clientX);
-        // grabbing the thumb keeps it under the finger; clicking the track jumps there
-        grabOffset = e.target === this.thumb ? at - this.pos : 0;
+        // grabbing the marker keeps it under the pointer; clicking the line jumps there
+        grabOffset = e.target === this.marker ? at - this.pos : 0;
         this.samples = [{ t: performance.now(), p: at - grabOffset }];
         this.moveTo(at - grabOffset);
       });
@@ -210,15 +265,15 @@
         const s = this.samples;
         const a = s[0], b = s[s.length - 1];
         const fresh = s.length > 1 && now - b.t < 60 && b.t > a.t;
-        this.vel = fresh ? (b.p - a.p) / (b.t - a.t) : 0;   // value units per millisecond
+        this.vel = fresh ? ((b.p - a.p) / (b.t - a.t)) * FLING : 0;   // value units per millisecond
         const range = this.o.max - this.o.min;
-        if (Math.abs(this.vel) > range * 0.0004) this.glide();
-        else { this.vel = 0; this.settle(); }
+        if (Math.abs(this.vel) > range * 0.0003) this.glide();
+        else { this.vel = 0; this.easeTo(clamp(this.snap(this.pos), this.o.min, this.o.max), 160); }
       };
       this.track.addEventListener("pointerup", release);
       this.track.addEventListener("pointercancel", release);
 
-      this.thumb.addEventListener("keydown", (e) => {
+      this.marker.addEventListener("keydown", (e) => {
         const big = Math.max(this.o.step, this.snap((this.o.max - this.o.min) / 10));
         const map = {
           ArrowRight: this.o.step, ArrowUp: this.o.step, ArrowLeft: -this.o.step, ArrowDown: -this.o.step,
@@ -231,53 +286,46 @@
         if (target === null) return;
         e.preventDefault();
         this.stopGlide();
-        this.pos = clamp(target, this.o.min, this.o.max);
-        const v = this.snap(this.pos);
+        const v = this.snap(clamp(target, this.o.min, this.o.max));
         if (v !== this.value) this.commit(v);
-        this.draw();
+        this.easeTo(v, 140);
       });
-
-      // Click the number to type an exact value
-      this.odoBtn.addEventListener("click", () => {
-        this.edit.value = this.value;
-        this.odoBtn.classList.add("hidden");
-        this.edit.classList.remove("hidden");
-        this.edit.focus();
-        this.edit.select();
-      });
-      const finishEdit = (save) => {
-        if (this.edit.classList.contains("hidden")) return;
-        if (save) {
-          const n = parseInt(this.edit.value, 10);
-          if (!isNaN(n)) this.setValue(clamp(n, this.o.editMin, this.o.editMax), true);
-        }
-        this.edit.classList.add("hidden");
-        this.odoBtn.classList.remove("hidden");
-      };
-      this.edit.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); finishEdit(true); }
-        else if (e.key === "Escape") { e.preventDefault(); finishEdit(false); }
-      });
-      this.edit.addEventListener("blur", () => finishEdit(true));
     }
 
-    /** Set the value from outside (or from typing); the thumb eases there. */
+    /** Click a box to type its part of the value (e.g. just the minutes). */
+    bindEdit(p) {
+      p.btn.addEventListener("click", () => {
+        p.edit.value = p.get(this.value);
+        p.btn.classList.add("hidden");
+        p.edit.classList.remove("hidden");
+        p.edit.focus();
+        p.edit.select();
+      });
+      const finish = (save) => {
+        if (p.edit.classList.contains("hidden")) return;
+        if (save) {
+          const n = parseInt(p.edit.value, 10);
+          if (!isNaN(n) && n >= 0) this.setValue(p.compose(this.value, n), true);
+        }
+        p.edit.classList.add("hidden");
+        p.btn.classList.remove("hidden");
+      };
+      p.edit.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); finish(true); }
+        else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+      });
+      p.edit.addEventListener("blur", () => finish(true));
+    }
+
+    /** Set the value from outside (or from typing); the marker eases there. */
     setValue(v, notify) {
       if (this.dragging || this.raf) return;
       v = Math.round(clamp(v, this.o.editMin, this.o.editMax)); // typed values need not land on a step
       if (v === this.value) return;
-      this.value = v;
-      this.odo.set(v);
-      if (notify && this.o.onChange) this.o.onChange(v);
-      const from = this.pos, to = clamp(v, this.o.min, this.o.max);
-      const t0 = performance.now();
-      const step = (now) => {
-        const k = Math.min(1, (now - t0) / 300);
-        this.pos = from + (to - from) * (1 - Math.pow(1 - k, 3));
-        this.draw();
-        this.raf = k < 1 ? requestAnimationFrame(step) : null;
-      };
-      this.raf = requestAnimationFrame(step);
+      this.lastChange = 0; // a typed jump is not "fast scrolling", so no blur
+      this.speed = 0;
+      this.commit(v, !notify);
+      this.easeTo(clamp(v, this.o.min, this.o.max), 300);
     }
   }
 

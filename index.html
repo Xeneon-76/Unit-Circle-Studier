@@ -13,7 +13,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">θ</span> Trig Values Study</div>
+    <div class="brand">Trig Values Study</div>
     <div class="topbar-right">
       <nav class="main-nav" role="tablist">
         <button class="nav-btn active" data-section="study" role="tab">Study</button>
@@ -30,8 +30,10 @@
     <!-- ================= STUDY ================= -->
     <section id="study" class="section active">
       <div class="subnav">
-        <button class="sub-btn active" data-view="table">Table</button>
-        <button class="sub-btn" data-view="circle">Unit Circle</button>
+        <div class="seg" id="study-seg">
+          <button class="seg-btn active" data-view="table">Table</button>
+          <button class="seg-btn" data-view="circle">Unit Circle</button>
+        </div>
       </div>
 
       <div id="view-table" class="view active">
@@ -46,7 +48,7 @@
       </div>
 
       <div id="view-circle" class="view">
-        <div class="circle-layout">
+        <div class="circle-layout solo" id="circle-layout">
           <div class="card circle-card">
             <div class="toolbar small">
               <div class="seg" id="circle-units">
@@ -57,11 +59,8 @@
               <label class="check"><input type="checkbox" id="show-coords" /> Show coordinates</label>
             </div>
             <div id="study-circle" class="circle-host"></div>
-            <p class="hint">Click any point on the circle.</p>
           </div>
-          <div class="card info-card" id="circle-info">
-            <p class="muted">Select an angle to see the value of every trig function there.</p>
-          </div>
+          <div class="card info-card hidden" id="circle-info"></div>
         </div>
       </div>
     </section>
@@ -72,16 +71,17 @@
       <div id="practice-setup" class="pscreen active">
         <div class="setup-grid">
           <div class="card">
-            <h2>Question set</h2>
             <div class="seg wide" id="mode-seg">
               <button class="seg-btn active" data-mode="regular">Regular functions</button>
               <button class="seg-btn" data-mode="arc">Arc functions</button>
             </div>
             <p class="muted small-text" id="mode-desc"></p>
-            <div class="chip-row" id="fn-chips"></div>
-            <div class="chip-actions">
-              <button class="link-btn" id="fn-all">Select all</button>
-              <button class="link-btn" id="fn-none">Clear</button>
+            <div class="chip-block">
+              <div class="chip-row" id="fn-chips"></div>
+              <div class="chip-actions">
+                <button class="small-btn" id="fn-all">Select all</button>
+                <button class="small-btn" id="fn-none">Clear</button>
+              </div>
             </div>
             <p class="error-text" id="fn-error"></p>
           </div>
@@ -89,12 +89,10 @@
           <div class="card">
             <h2>Settings</h2>
             <div class="setting">
-              <label>Number of questions</label>
               <div id="q-count-slider"></div>
             </div>
 
             <div class="setting">
-              <label>Angle units</label>
               <div class="seg" id="unit-seg">
                 <button class="seg-btn" data-unit="rad">Radians</button>
                 <button class="seg-btn" data-unit="deg">Degrees</button>
@@ -115,10 +113,10 @@
             </div>
 
             <div class="setting">
-              <label>Show correct answers</label>
+              <label>Answer check</label>
               <div class="seg" id="feedback-seg">
-                <button class="seg-btn" data-fb="immediate">Right after a miss</button>
-                <button class="seg-btn" data-fb="end">At the end</button>
+                <button class="seg-btn" data-fb="end">When finished</button>
+                <button class="seg-btn" data-fb="immediate">After incorrect answer</button>
               </div>
             </div>
 

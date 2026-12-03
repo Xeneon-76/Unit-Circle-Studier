@@ -65,7 +65,10 @@
       showCoords: state.showCoords,
       onSelect: (d) => {
         state.selected = d;
-        document.getElementById("circle-info").innerHTML = infoHtml(d);
+        const info = document.getElementById("circle-info");
+        info.innerHTML = infoHtml(d);
+        info.classList.remove("hidden");
+        document.getElementById("circle-layout").classList.remove("solo");
         drawCircle();
       },
     });
@@ -77,10 +80,11 @@
 
     document.querySelectorAll("#table-kind .seg-btn").forEach((b) =>
       b.addEventListener("click", () => {
-        App.setSeg("#table-kind", b);
+        const dir = App.setSeg("#table-kind", b);
         const arc = b.dataset.kind === "arc";
         document.getElementById("trig-table-wrap").classList.toggle("hidden", arc);
         document.getElementById("arc-table-wrap").classList.toggle("hidden", !arc);
+        App.swipe(document.getElementById(arc ? "arc-table-wrap" : "trig-table-wrap"), dir);
       })
     );
 

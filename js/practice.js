@@ -83,11 +83,15 @@
   }
 
   function bindSeg(groupSel, attr, key) {
-    document.querySelectorAll(groupSel + " .seg-btn").forEach((b) =>
+    const btns = [...document.querySelectorAll(groupSel + " .seg-btn")];
+    btns.forEach((b) =>
       b.addEventListener("click", () => {
+        const dir = Math.sign(btns.indexOf(b) - btns.findIndex((x) => x.classList.contains("active")));
         settings[key] = b.dataset[attr];
         saveSettings();
         syncSetupUI();
+        // switching function sets slides the new set in from that side
+        if (key === "mode") { App.swipe($("mode-desc"), dir); App.swipe(document.querySelector(".chip-block"), dir); }
       })
     );
   }
@@ -606,12 +610,20 @@
     $("fn-none").addEventListener("click", () => { setSelectedFns([]); renderChips(); });
 
     sliders.count = new MomentumSlider($("q-count-slider"), {
-      min: 5, max: 60, step: 1, editMin: 1, editMax: 200, value: settings.count, label: "Number of questions",
+      min: 1, max: 60, step: 1, editMin: 1, editMax: 200, value: settings.count, label: "Number of questions",
+      ticks: { minor: 1, mid: 5, major: 10, label: (v) => v },
       onChange: (v) => { settings.count = clampInt(v, 1, 200, DEFAULTS.count); saveSettings(); },
     });
 
     sliders.timer = new MomentumSlider($("timer-slider"), {
-      min: 5, max: 600, step: 5, editMin: 1, editMax: 3600, value: settings.timerSecs, suffix: "sec", label: "Timer length in seconds",
+      min: 5, max: 600, step: 5, editMin: 1, editMax: 3600, value: settings.timerSecs, label: "Time limit",
+      ticks: { minor: 10, mid: 30, major: 60, label: (v) => v / 60 + " min" },
+      parts: [
+        { digits: 2, pad: "0", suffix: "min", speedScale: 1 / 60,
+          get: (v) => Math.floor(v / 60), compose: (v, n) => n * 60 + (v % 60) },
+        { digits: 2, pad: "0", suffix: "sec",
+          get: (v) => v % 60, compose: (v, n) => Math.floor(v / 60) * 60 + Math.min(59, n) },
+      ],
       onChange: (v) => { settings.timerSecs = clampInt(v, 1, 3600, DEFAULTS.timerSecs); saveSettings(); },
     });
     $("timer-on").addEventListener("change", (e) => { settings.timerOn = e.target.checked; saveSettings(); syncSetupUI(); });

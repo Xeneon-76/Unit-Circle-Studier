@@ -15,7 +15,7 @@ and visit http://localhost:8765.
 ## Study
 
 - **Table**: exact values of sin, cos, tan, csc, sec and cot for every common angle from 0° to 360°. Switch to **Arc functions** to see arcsin through arccot, each with its principal range.
-- **Unit Circle**: click any common angle to see its point and all six function values. Labels can show radians, degrees or both, and **Show coordinates** labels every point.
+- **Unit Circle**: click any common angle to see its point and all six function values in a panel beside the circle. Labels can show radians, degrees or both, and **Show coordinates** labels every point.
 
 ## Practice
 
@@ -25,17 +25,16 @@ and visit http://localhost:8765.
 
 ### Settings (saved in the browser)
 
-The number sliders have momentum: drag them, or flick them and let them glide. Click the number to type an exact value.
-
+The sliders are number lines with an orange marker. Drag the marker, or flick it and let it glide. The value shows above the slider; click a box to type an exact value.
 
 - Number of questions
 - Angle units: radians, degrees or mixed
-- Optional timer, per question or for the whole round, with an adjustable length
-- Show correct answers right after a miss, or only at the end of the round
+- Optional timer, per question or for the whole round; the time limit shows as minutes and seconds
+- Answer check: **When finished** (review everything at the end) or **After incorrect answer**
 
 ## Theme
 
-Light mode is the default. The button at the top right switches to a black and white dark mode, and the app remembers your choice.
+Light mode is the default. Both themes are black and white. The button at the top right switches between light and dark, and the app remembers your choice.
 
 ## Files
 
