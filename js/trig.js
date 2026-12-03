@@ -116,13 +116,14 @@
     arcsec: (d) => d >= 0 && d <= 180 && d !== 90,
     arccot: (d) => d > 0 && d < 180,
   };
+  // Principal ranges written as inequalities on the output angle y
   const ARC_RANGE_TEXT = {
-    arcsin: "[-π/2, π/2]",
-    arccos: "[0, π]",
-    arctan: "(-π/2, π/2)",
-    arccsc: "[-π/2, 0) ∪ (0, π/2]",
-    arcsec: "[0, π/2) ∪ (π/2, π]",
-    arccot: "(0, π)",
+    arcsin: "−π/2 ≤ y ≤ π/2",
+    arccos: "0 ≤ y ≤ π",
+    arctan: "−π/2 < y < π/2",
+    arccsc: "−π/2 ≤ y ≤ π/2, y ≠ 0",
+    arcsec: "0 ≤ y ≤ π, y ≠ π/2",
+    arccot: "0 < y < π",
   };
   const CANDIDATES = [-90, -60, -45, -30, 0, 30, 45, 60, 90, 120, 135, 150, 180];
 
@@ -149,9 +150,13 @@
   }
 
   /** Render "2√3" style text with overlined radicands. */
+  // A drawn radical sign whose top joins the bar over the number (a font's √ glyph rarely lines up)
+  const RAD_SIGN = '<svg class="rad-sign" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">' +
+    '<path d="M0.5 62 L2.6 55 L5.6 97 L10 2.5"/></svg><span class="sr-only">√</span>';
+
   function radicalHtml(s) {
     return esc(s).replace(/√(\(([^)]*)\)|[0-9a-zA-Zπ.]+)/g, (_, whole, inner) =>
-      '<span class="rad">√<span class="radicand">' + (inner !== undefined ? inner : whole) + "</span></span>");
+      '<span class="rad">' + RAD_SIGN + '<span class="radicand">' + (inner !== undefined ? inner : whole) + "</span></span>");
   }
 
   /** Render an exact string like "-2√3/3" or "5π/6" as HTML with a stacked fraction. */
@@ -166,6 +171,13 @@
     return '<span class="mathv">' + sign +
       '<span class="frac"><span class="num">' + radicalHtml(num) + '</span><span class="den">' +
       radicalHtml(den) + "</span></span></span>";
+  }
+
+  /** Like fmt, but keeps a fraction on one line ("√3/2") for tight spots. */
+  function fmtInline(s) {
+    s = String(s);
+    if (s === UNDEF) return '<span class="undef">undefined</span>';
+    return '<span class="mathv">' + radicalHtml(s.replace(/^-/, "−")) + "</span>";
   }
 
   /** Plain-text version with a real minus sign, for headings/aria. */
@@ -295,6 +307,6 @@
   window.Trig = {
     ANGLES, FUNCS, ARC_FUNCS, ARC_TABLE, ARC_RANGE_TEXT, UNDEF,
     rad, degToRadStr, degStr, angleStr, evalFunc, exact, exactStr, mulExact, piFracStr,
-    fmt, plain, esc, parseAnswer, sameValue, evaluate,
+    fmt, fmtInline, plain, esc, parseAnswer, sameValue, evaluate,
   };
 })();

@@ -221,7 +221,7 @@
         ". " + q.fn + " = " + FN_MEANING[q.fn] + ".";
     }
     const base = q.fn.slice(3);
-    return q.fn + " returns the angle in " + esc(T.ARC_RANGE_TEXT[q.fn]) + " whose " + base + " is " + fmt(q.input) +
+    return q.fn + " returns the angle y, with " + esc(T.ARC_RANGE_TEXT[q.fn]) + ", whose " + base + " is " + fmt(q.input) +
       ". That angle is " + fmt(T.degToRadStr(q.deg)) + " (" + q.deg + "°), at the point " + pt + ".";
   }
 

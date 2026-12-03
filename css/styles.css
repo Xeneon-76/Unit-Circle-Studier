@@ -150,8 +150,15 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.1; }
 .frac .num { padding: 0 3px 1px; border-bottom: 1.5px solid currentColor; }
 .frac .den { padding: 1px 3px 0; }
-.rad { white-space: nowrap; }
-.radicand { border-top: 1.4px solid currentColor; padding: 0 1px; margin-left: 1px; }
+/* Square root: a drawn sign (.rad-sign) whose top meets the bar over the radicand */
+.rad { display: inline-block; position: relative; padding-left: 0.5em; line-height: 1; white-space: nowrap; }
+.radicand { display: inline-block; line-height: 1.12; padding: 0.08em 0.06em 0 0.04em; border-top: 1.3px solid currentColor; }
+.rad-sign {
+  position: absolute; left: 0; top: 0; width: 0.56em; height: 100%; overflow: visible;
+  fill: none; stroke: currentColor; stroke-width: 1.3px; stroke-linejoin: round; stroke-linecap: round;
+}
+.rad-sign path { vector-effect: non-scaling-stroke; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .undef { font-style: italic; color: var(--muted); font-size: 0.9em; }
 
 /* ---------- Tables ---------- */
@@ -188,8 +195,8 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 .uc-label-rad { font-size: 9.5px; font-weight: 400; }
 .uc-label-deg { font-size: 7.5px; fill: var(--muted); }
 .uc-point.selected .uc-label { fill: var(--accent); }
-.uc-coord { font-family: var(--math); font-size: 7px; fill: var(--muted); }
-.uc-point.selected .uc-coord { fill: var(--accent); }
+.uc-coord { font-size: 7px; line-height: 1.2; color: var(--muted); }
+.uc-point.selected .uc-coord { color: var(--ink); }
 .uc-hit { fill: transparent; cursor: pointer; outline: none; }
 .interactive .uc-point:hover .uc-dot { fill: var(--accent-soft); }
 .interactive .uc-point.selected:hover .uc-dot { fill: var(--accent); }
@@ -199,8 +206,18 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 .uc-leg-sin, .uc-leg-cos { stroke: var(--marker); }
 .uc-sweep { fill: none; stroke: var(--warn); stroke-width: 1.4; }
 .uc-arrowhead { fill: var(--warn); }
-.uc-sel-coord { font-family: var(--math); font-size: 9.5px; font-weight: 700; fill: var(--accent); }
-.uc-sel-coord-bg { fill: var(--card); stroke: var(--ink); stroke-width: 1; }
+/* HTML labels inside the circle (px here are SVG units) */
+.uc-fo { overflow: visible; pointer-events: none; }
+.uc-fo-box { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--math); color: var(--ink); white-space: nowrap; }
+.uc-fo-box .mathv { font-size: 1em; }
+.uc-fo-box .radicand { border-top-width: 0.6px; }
+.uc-fo-box .rad-sign { stroke-width: 0.6px; }
+.uc-fo-box .frac .num { border-bottom-width: 0.6px; }
+.uc-sel-coord {
+  display: inline-flex; align-items: center; font-size: 8.5px; line-height: 1;
+  padding: 2.5px 7px; border: 0.8px solid var(--ink); border-radius: 999px; background: var(--card);
+}
+.uc-sel-coord .frac { margin: 0 1px; }
 
 .info-card { position: sticky; top: 84px; }
 .info-head { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 14px; }

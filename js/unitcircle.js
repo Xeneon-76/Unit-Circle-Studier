@@ -22,6 +22,26 @@
     return t;
   }
 
+  /**
+   * HTML label placed in the SVG (via foreignObject) so it can use the same math
+   * typesetting as the rest of the app (drawn square roots, stacked fractions).
+   * CSS px inside it are SVG units, so it scales with the circle.
+   */
+  function htmlLabel(parent, x, y, html, cls) {
+    const W = 160, H = 44;
+    const fo = el("foreignObject", { x: x - W / 2, y: y - H / 2, width: W, height: H, class: "uc-fo" }, parent);
+    const box = document.createElement("div");
+    box.className = "uc-fo-box";
+    box.innerHTML = '<span class="' + cls + '">' + html + "</span>";
+    fo.appendChild(box);
+    return fo;
+  }
+
+  function coordHtml(deg, inline) {
+    const f = inline ? T.fmtInline : T.fmt;
+    return "(" + f(T.exact("cos", deg)) + ",&nbsp;" + f(T.exact("sin", deg)) + ")";
+  }
+
   /** Coordinates "(√3/2, 1/2)" as plain text for SVG labels. */
   function coordText(deg) {
     return "(" + T.plain(T.exact("cos", deg)) + ", " + T.plain(T.exact("sin", deg)) + ")";
@@ -101,7 +121,7 @@
       }
       if (opts.showCoords) {
         const cx = px(d, R + 62), cy = py(d, R + 60);
-        text(g, cx, cy, coordText(d), "uc-coord");
+        htmlLabel(g, cx, cy, coordHtml(d, true), "uc-coord");
       }
       el("circle", { cx: px(d), cy: py(d), r: 3, class: "uc-dot" }, g);
       if (opts.onSelect) {
@@ -119,22 +139,8 @@
       const th = T.rad(selNorm + 90);
       const x = px(selNorm, 46) + 13 * Math.cos(th);
       const y = py(selNorm, 46) - 13 * Math.sin(th);
-      const bg = el("rect", { class: "uc-sel-coord-bg" }, svg);
-      const t = text(svg, x, y, coordText(selNorm), "uc-sel-coord");
-      // Oval (capsule) around the coordinates, with some breathing room
-      const fit = () => {
-        try {
-          const b = t.getBBox();
-          if (!b.width) return false;
-          const padX = 7, padY = 3.5;
-          const h = b.height + padY * 2;
-          bg.setAttribute("x", b.x - padX); bg.setAttribute("y", b.y - padY);
-          bg.setAttribute("width", b.width + padX * 2); bg.setAttribute("height", h);
-          bg.setAttribute("rx", h / 2); bg.setAttribute("ry", h / 2);
-          return true;
-        } catch (e) { return false; }
-      };
-      if (!fit()) requestAnimationFrame(fit); // not laid out yet
+      // shown in an oval (the span's own border) with some breathing room
+      htmlLabel(svg, x, y, coordHtml(selNorm, false), "uc-sel-coord");
     }
 
     return svg;
