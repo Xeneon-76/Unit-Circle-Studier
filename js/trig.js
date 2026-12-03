@@ -168,7 +168,7 @@
     const slash = s.indexOf("/");
     if (slash < 0) return '<span class="mathv">' + sign + radicalHtml(s) + "</span>";
     const num = s.slice(0, slash), den = s.slice(slash + 1);
-    return '<span class="mathv">' + sign +
+    return '<span class="mathv mfrac">' + sign +
       '<span class="frac"><span class="num">' + radicalHtml(num) + '</span><span class="den">' +
       radicalHtml(den) + "</span></span></span>";
   }

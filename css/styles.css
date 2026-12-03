@@ -147,6 +147,8 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 
 /* ---------- Math formatting ---------- */
 .mathv { font-family: var(--math); display: inline-flex; align-items: center; white-space: nowrap; font-size: 1.08em; }
+/* A stacked fraction in a line of text centers its bar on the text, instead of hanging from the baseline */
+.mathv.mfrac { vertical-align: middle; }
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.1; }
 .frac .num { padding: 0 3px 1px; border-bottom: 1.5px solid currentColor; }
 .frac .den { padding: 1px 3px 0; }
@@ -423,7 +425,7 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 .ans-rows > div { display: flex; align-items: center; gap: 8px; }
 .explain { font-size: 0.92rem; color: var(--ink); text-align: center; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .explain .ex-line { line-height: 1.5; }
-.explain .mathv { color: var(--ink); vertical-align: middle; }
+.explain .mathv { color: var(--ink); }
 .explain .frac { font-size: 0.85em; margin: 0 1px; }
 .nw { white-space: nowrap; }
 .modal-foot { display: flex; justify-content: center; margin-top: 6px; }
