@@ -307,35 +307,37 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 .quiz-top .link-btn { margin-left: auto; color: var(--muted); }
 .pill { background: var(--bg); border-radius: 999px; padding: 4px 12px; font-size: 0.88rem; font-weight: 600; }
 .pill.timer { font-variant-numeric: tabular-nums; }
-.pill.timer.low { background: var(--bad-soft); color: var(--bad); }
+.quiz-top .pill { background: none; padding: 4px 0; }
+.quiz-top { gap: 18px; }
+.pill.timer.low { color: var(--bad); font-weight: 800; }
 .timer-bar { height: 5px; background: var(--bg); border-radius: var(--card-inner-r); margin-top: 12px; overflow: hidden; }
 #timer-fill { height: 100%; width: 100%; background: var(--accent); transition: width 0.1s linear; }
 
 .prompt {
-  font-family: var(--math); font-size: 2.6rem; display: flex; align-items: center; justify-content: center;
-  gap: 2px; margin: 34px 0 6px; min-height: 90px;
+  font-family: var(--math); font-size: 2.1rem; display: flex; align-items: center; justify-content: center;
+  gap: 2px; margin: 26px 0 6px; min-height: 72px;
 }
 .prompt .fn { font-style: normal; margin-right: 2px; }
 .prompt .paren { font-size: 1.5em; font-weight: 300; color: var(--muted); }
 .prompt .mathv { font-size: 1em; }
 
 .answer-area {
-  display: flex; align-items: center; justify-content: center; gap: 14px; margin: 22px auto 4px;
-  padding: var(--answer-p) 20px; border-radius: var(--answer-r); border: 2px solid var(--line); width: fit-content; min-width: 220px;
+  display: flex; align-items: center; justify-content: center; gap: 12px; margin: 18px auto 4px;
+  padding: var(--answer-p) 16px; border-radius: var(--answer-r); border: 2px solid var(--line); width: fit-content; min-width: 180px;
   transition: border-color 0.15s, background 0.15s;
 }
 .answer-area:focus-within { border-color: var(--accent); }
 .answer-area.right { border-color: var(--good); background: var(--good-soft); }
 .answer-area.wrong { border-color: var(--bad); border-style: dashed; background: var(--bad-soft); }
-.eq { font-family: var(--math); font-size: 2rem; color: var(--muted); }
+.eq { font-family: var(--math); font-size: 1.6rem; color: var(--muted); }
 .frac-editor { display: inline-flex; flex-direction: column; align-items: center; }
 .frac-in {
-  font-family: var(--math); font-size: 1.9rem; text-align: center; border: 0; outline: 0; background: transparent;
+  font-family: var(--math); font-size: 1.5rem; text-align: center; border: 0; outline: 0; background: transparent;
   color: var(--ink); width: 3ch; min-width: 3ch; padding: 2px 4px; border-radius: var(--answer-inner-r);
 }
 .frac-in:focus { background: var(--accent-soft); }
-.frac-editor.is-frac .frac-in { font-size: 1.6rem; }
-.frac-bar { height: 2.5px; background: var(--ink); border-radius: 2px; margin: 3px 0; min-width: 3ch; font-size: 1.6rem; }
+.frac-editor.is-frac .frac-in { font-size: 1.3rem; }
+.frac-bar { height: 2.5px; background: var(--ink); border-radius: 2px; margin: 3px 0; min-width: 3ch; font-size: 1.3rem; }
 
 .keypad { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
 .keypad button {
@@ -425,3 +427,6 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
   .swipe-right, .swipe-left { animation: none; }
   .seg-ind { transition: none; }
 }
+
+/* the hint under a question only shows when it has something to say */
+#q-sub:empty { display: none; }

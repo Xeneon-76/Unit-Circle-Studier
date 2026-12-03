@@ -417,19 +417,15 @@
   function current() { return quiz.questions[quiz.idx]; }
 
   function updateTopbar() {
-    const answered = quiz.questions.filter((q) => q.done).length;
-    const correct = quiz.questions.filter((q) => q.correct).length;
     $("q-progress").textContent = "Question " + (quiz.idx + 1) + " / " + quiz.questions.length;
-    $("q-score").textContent = quiz.feedback === "immediate" ? "✓ " + correct + " / " + answered : answered + " answered";
   }
 
   function showQuestion() {
     const q = current();
     quiz.locked = false;
     $("q-prompt").innerHTML = promptHtml(q);
-    $("q-sub").textContent = q.kind === "regular"
-      ? "Give the exact value. Type / for a fraction, “pi” for π, “sqrt” for √, or press undefined."
-      : "Give the angle in " + (q.unit === "deg" ? "degrees" : "radians") + ".";
+    // arc answers still need to say which unit is expected
+    $("q-sub").textContent = q.kind === "arc" ? "Give the angle in " + (q.unit === "deg" ? "degrees" : "radians") + "." : "";
     $("deg-key").classList.toggle("hidden", !(q.kind === "arc" && q.unit === "deg"));
     $("feedback").className = "feedback hidden";
     $("feedback").innerHTML = "";
@@ -622,7 +618,7 @@
 
     $("start-btn").addEventListener("click", startFromSettings);
     $("submit-btn").addEventListener("click", () => (quiz.locked ? next() : submit()));
-    $("quit-btn").addEventListener("click", () => finish("Round ended early"));
+    $("quit-btn").addEventListener("click", () => finish("Practice ended early"));
 
     $("again-btn").addEventListener("click", () => startRound(buildRound(quiz.mode, quiz.fns, quiz.questions.length)));
     $("missed-btn").addEventListener("click", () => {
