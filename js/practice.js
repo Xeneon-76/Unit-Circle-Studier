@@ -19,6 +19,7 @@
   };
 
   let settings = loadSettings();
+  const sliders = { count: null, timer: null };
 
   function loadSettings() {
     try {
@@ -69,12 +70,10 @@
     App.setSeg("#unit-seg", document.querySelector('#unit-seg [data-unit="' + settings.unit + '"]'));
     App.setSeg("#timer-mode-seg", document.querySelector('#timer-mode-seg [data-tmode="' + settings.timerMode + '"]'));
     App.setSeg("#feedback-seg", document.querySelector('#feedback-seg [data-fb="' + settings.feedback + '"]'));
-    $("q-count").value = settings.count;
-    $("q-count-range").value = Math.min(60, settings.count);
+    if (sliders.count) sliders.count.setValue(settings.count);
     $("timer-on").checked = settings.timerOn;
     $("timer-opts").classList.toggle("disabled", !settings.timerOn);
-    $("timer-secs").value = settings.timerSecs;
-    $("timer-range").value = Math.min(600, settings.timerSecs);
+    if (sliders.timer) sliders.timer.setValue(settings.timerSecs);
     $("unit-desc").textContent = {
       rad: "Angles are shown, and arc answers are expected, in radians.",
       deg: "Angles are shown, and arc answers are expected, in degrees.",
@@ -606,13 +605,15 @@
     $("fn-all").addEventListener("click", () => { setSelectedFns(fnList().slice()); renderChips(); });
     $("fn-none").addEventListener("click", () => { setSelectedFns([]); renderChips(); });
 
-    const setCount = (v) => { settings.count = clampInt(v, 1, 200, DEFAULTS.count); saveSettings(); syncSetupUI(); };
-    $("q-count-range").addEventListener("input", (e) => setCount(e.target.value));
-    $("q-count").addEventListener("change", (e) => setCount(e.target.value));
+    sliders.count = new MomentumSlider($("q-count-slider"), {
+      min: 5, max: 60, step: 1, editMin: 1, editMax: 200, value: settings.count, label: "Number of questions",
+      onChange: (v) => { settings.count = clampInt(v, 1, 200, DEFAULTS.count); saveSettings(); },
+    });
 
-    const setSecs = (v) => { settings.timerSecs = clampInt(v, 1, 3600, DEFAULTS.timerSecs); saveSettings(); syncSetupUI(); };
-    $("timer-range").addEventListener("input", (e) => setSecs(e.target.value));
-    $("timer-secs").addEventListener("change", (e) => setSecs(e.target.value));
+    sliders.timer = new MomentumSlider($("timer-slider"), {
+      min: 5, max: 600, step: 5, editMin: 1, editMax: 3600, value: settings.timerSecs, suffix: "sec", label: "Timer length in seconds",
+      onChange: (v) => { settings.timerSecs = clampInt(v, 1, 3600, DEFAULTS.timerSecs); saveSettings(); },
+    });
     $("timer-on").addEventListener("change", (e) => { settings.timerOn = e.target.checked; saveSettings(); syncSetupUI(); });
 
     $("start-btn").addEventListener("click", startFromSettings);

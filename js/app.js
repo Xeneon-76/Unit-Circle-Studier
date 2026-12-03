@@ -46,7 +46,23 @@
 
   window.App = { setSeg, openCircleModal, closeModal, isModalOpen, showSection };
 
+  /* ---- Light / dark theme ---- */
+  const THEME_KEY = "trigstudy.theme";
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    const btn = document.getElementById("theme-toggle");
+    const next = theme === "dark" ? "light" : "dark";
+    btn.setAttribute("aria-label", "Switch to " + next + " mode");
+    btn.title = "Switch to " + next + " mode";
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* storage unavailable */ }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    document.getElementById("theme-toggle").addEventListener("click", () =>
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")
+    );
+
     document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => showSection(b.dataset.section)));
     document.querySelectorAll(".sub-btn").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
 
