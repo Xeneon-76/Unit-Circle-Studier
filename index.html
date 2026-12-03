@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trig Values Study</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">θ</span> Trig Values Study</div>
+    <nav class="main-nav" role="tablist">
+      <button class="nav-btn active" data-section="study" role="tab">Study</button>
+      <button class="nav-btn" data-section="practice" role="tab">Practice</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= STUDY ================= -->
+    <section id="study" class="section active">
+      <div class="subnav">
+        <button class="sub-btn active" data-view="table">Table</button>
+        <button class="sub-btn" data-view="circle">Unit Circle</button>
+      </div>
+
+      <div id="view-table" class="view active">
+        <div class="toolbar">
+          <div class="seg" id="table-kind">
+            <button class="seg-btn active" data-kind="trig">Trig functions</button>
+            <button class="seg-btn" data-kind="arc">Arc functions</button>
+          </div>
+        </div>
+        <div id="trig-table-wrap" class="card table-card"></div>
+        <div id="arc-table-wrap" class="arc-grid hidden"></div>
+      </div>
+
+      <div id="view-circle" class="view">
+        <div class="circle-layout">
+          <div class="card circle-card">
+            <div class="toolbar small">
+              <div class="seg" id="circle-units">
+                <button class="seg-btn active" data-unit="both">Both</button>
+                <button class="seg-btn" data-unit="rad">Radians</button>
+                <button class="seg-btn" data-unit="deg">Degrees</button>
+              </div>
+              <label class="check"><input type="checkbox" id="show-coords" /> Show all coordinates</label>
+            </div>
+            <div id="study-circle" class="circle-host"></div>
+            <p class="hint">Click any point on the circle.</p>
+          </div>
+          <div class="card info-card" id="circle-info">
+            <p class="muted">Select an angle to see the value of every trig function there.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PRACTICE ================= -->
+    <section id="practice" class="section">
+      <!-- Setup -->
+      <div id="practice-setup" class="pscreen active">
+        <div class="setup-grid">
+          <div class="card">
+            <h2>Question set</h2>
+            <div class="seg wide" id="mode-seg">
+              <button class="seg-btn active" data-mode="regular">Regular functions</button>
+              <button class="seg-btn" data-mode="arc">Arc functions</button>
+            </div>
+            <p class="muted small-text" id="mode-desc"></p>
+            <div class="chip-row" id="fn-chips"></div>
+            <div class="chip-actions">
+              <button class="link-btn" id="fn-all">Select all</button>
+              <button class="link-btn" id="fn-none">Clear</button>
+            </div>
+            <p class="error-text" id="fn-error"></p>
+          </div>
+
+          <div class="card">
+            <h2>Settings</h2>
+            <div class="setting">
+              <label for="q-count">Number of questions</label>
+              <div class="range-row">
+                <input type="range" id="q-count-range" min="5" max="60" step="1" />
+                <input type="number" id="q-count" min="1" max="200" />
+              </div>
+            </div>
+
+            <div class="setting">
+              <label>Angle units</label>
+              <div class="seg" id="unit-seg">
+                <button class="seg-btn" data-unit="rad">Radians</button>
+                <button class="seg-btn" data-unit="deg">Degrees</button>
+                <button class="seg-btn" data-unit="mixed">Mixed</button>
+              </div>
+              <p class="muted small-text" id="unit-desc"></p>
+            </div>
+
+            <div class="setting">
+              <label class="check"><input type="checkbox" id="timer-on" /> Use a timer</label>
+              <div class="timer-opts" id="timer-opts">
+                <div class="seg" id="timer-mode-seg">
+                  <button class="seg-btn" data-tmode="question">Per question</button>
+                  <button class="seg-btn" data-tmode="round">Whole round</button>
+                </div>
+                <div class="range-row">
+                  <input type="range" id="timer-range" min="5" max="600" step="5" />
+                  <input type="number" id="timer-secs" min="1" max="3600" />
+                  <span class="muted">sec</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="setting">
+              <label>Show correct answers</label>
+              <div class="seg" id="feedback-seg">
+                <button class="seg-btn" data-fb="immediate">Right after a miss</button>
+                <button class="seg-btn" data-fb="end">At the end</button>
+              </div>
+            </div>
+
+            <button class="primary big" id="start-btn">Start practice</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz -->
+      <div id="practice-quiz" class="pscreen">
+        <div class="card quiz-card">
+          <div class="quiz-top">
+            <span id="q-progress" class="pill"></span>
+            <span id="q-score" class="pill"></span>
+            <span id="q-timer" class="pill timer hidden"></span>
+            <button class="link-btn" id="quit-btn">End round</button>
+          </div>
+          <div class="timer-bar hidden" id="timer-bar"><div id="timer-fill"></div></div>
+
+          <div class="prompt" id="q-prompt"></div>
+          <p class="muted center small-text" id="q-sub"></p>
+
+          <div class="answer-area" id="answer-area">
+            <span class="eq">=</span>
+            <div class="frac-editor" id="frac-editor">
+              <input id="ans-num" class="frac-in" autocomplete="off" spellcheck="false" aria-label="Answer (numerator)" />
+              <div class="frac-bar hidden" id="frac-bar"></div>
+              <input id="ans-den" class="frac-in hidden" autocomplete="off" spellcheck="false" aria-label="Denominator" />
+            </div>
+          </div>
+          <p class="error-text center" id="ans-error"></p>
+
+          <div class="keypad" id="keypad">
+            <button data-ins="π" title="Insert π (or type “pi”)">π</button>
+            <button data-ins="√" title="Insert √ (or type “sqrt”)">√</button>
+            <button data-act="frac" title="Fraction (or type /)">a⁄b</button>
+            <button data-ins="-" title="Negative">−</button>
+            <button data-act="undef" title="Undefined">undefined</button>
+            <button data-act="clear" title="Clear">clear</button>
+            <button data-ins="°" id="deg-key" title="Degree sign">°</button>
+          </div>
+
+          <div class="quiz-actions">
+            <button class="primary" id="submit-btn">Check</button>
+          </div>
+
+          <div class="feedback hidden" id="feedback"></div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="practice-results" class="pscreen">
+        <div class="card">
+          <div class="results-head">
+            <div>
+              <h2 id="res-title">Round complete</h2>
+              <p class="muted" id="res-sub"></p>
+            </div>
+            <div class="score-ring" id="res-score"></div>
+          </div>
+          <div class="results-actions">
+            <button class="primary" id="again-btn">Practice again</button>
+            <button id="missed-btn">Retry missed</button>
+            <button id="setup-btn">Change settings</button>
+          </div>
+          <div id="res-list" class="res-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Unit-circle popup -->
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <button class="modal-x" id="modal-x" aria-label="Close">×</button>
+      <h3 id="modal-title"></h3>
+      <div id="modal-answer" class="modal-answer"></div>
+      <div id="modal-circle" class="circle-host small"></div>
+      <div class="modal-foot">
+        <button class="primary" id="modal-ok">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/trig.js"></script>
+  <script src="js/unitcircle.js"></script>
+  <script src="js/study.js"></script>
+  <script src="js/practice.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

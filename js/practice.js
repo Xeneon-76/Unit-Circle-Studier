@@ -1,0 +1,633 @@
+/* Practice section: setup, quiz rounds, fraction answer editor, timer, results. */
+(function () {
+  "use strict";
+  const T = window.Trig;
+  const { fmt, esc } = T;
+  const $ = (id) => document.getElementById(id);
+  const STORE_KEY = "trigstudy.settings.v1";
+
+  const DEFAULTS = {
+    mode: "regular",
+    regularFns: ["sin", "cos", "tan"],
+    arcFns: ["arcsin", "arccos", "arctan"],
+    count: 10,
+    unit: "rad",
+    timerOn: false,
+    timerMode: "question",
+    timerSecs: 30,
+    feedback: "immediate",
+  };
+
+  let settings = loadSettings();
+
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+      return Object.assign({}, DEFAULTS, s);
+    } catch (e) {
+      return Object.assign({}, DEFAULTS);
+    }
+  }
+  function saveSettings() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* storage unavailable */ }
+  }
+
+  const FN_MEANING = { sin: "y", cos: "x", tan: "y / x", csc: "1 / y", sec: "1 / x", cot: "x / y" };
+
+  /* =================== Setup screen =================== */
+
+  function fnList() { return settings.mode === "arc" ? T.ARC_FUNCS : T.FUNCS; }
+  function selectedFns() { return settings.mode === "arc" ? settings.arcFns : settings.regularFns; }
+  function setSelectedFns(list) {
+    if (settings.mode === "arc") settings.arcFns = list; else settings.regularFns = list;
+    saveSettings();
+  }
+
+  function renderChips() {
+    const sel = selectedFns();
+    $("fn-chips").innerHTML = fnList().map((f) =>
+      '<button class="chip' + (sel.includes(f) ? " on" : "") + '" data-fn="' + f + '" aria-pressed="' + sel.includes(f) + '">' + f + "</button>"
+    ).join("");
+    $("fn-chips").querySelectorAll(".chip").forEach((c) =>
+      c.addEventListener("click", () => {
+        const f = c.dataset.fn;
+        const cur = selectedFns().slice();
+        const i = cur.indexOf(f);
+        if (i >= 0) cur.splice(i, 1); else cur.push(f);
+        setSelectedFns(fnList().filter((x) => cur.includes(x)));
+        renderChips();
+      })
+    );
+    $("mode-desc").textContent = settings.mode === "arc"
+      ? "Given a value, find the angle (the principal value of the inverse function)."
+      : "Given an angle, find the exact value of the function.";
+    $("fn-error").textContent = "";
+  }
+
+  function syncSetupUI() {
+    App.setSeg("#mode-seg", document.querySelector('#mode-seg [data-mode="' + settings.mode + '"]'));
+    App.setSeg("#unit-seg", document.querySelector('#unit-seg [data-unit="' + settings.unit + '"]'));
+    App.setSeg("#timer-mode-seg", document.querySelector('#timer-mode-seg [data-tmode="' + settings.timerMode + '"]'));
+    App.setSeg("#feedback-seg", document.querySelector('#feedback-seg [data-fb="' + settings.feedback + '"]'));
+    $("q-count").value = settings.count;
+    $("q-count-range").value = Math.min(60, settings.count);
+    $("timer-on").checked = settings.timerOn;
+    $("timer-opts").classList.toggle("disabled", !settings.timerOn);
+    $("timer-secs").value = settings.timerSecs;
+    $("timer-range").value = Math.min(600, settings.timerSecs);
+    $("unit-desc").textContent = {
+      rad: "Angles are shown, and arc answers are expected, in radians.",
+      deg: "Angles are shown, and arc answers are expected, in degrees.",
+      mixed: "Each question randomly uses radians or degrees.",
+    }[settings.unit];
+    renderChips();
+  }
+
+  function bindSeg(groupSel, attr, key) {
+    document.querySelectorAll(groupSel + " .seg-btn").forEach((b) =>
+      b.addEventListener("click", () => {
+        settings[key] = b.dataset[attr];
+        saveSettings();
+        syncSetupUI();
+      })
+    );
+  }
+
+  function clampInt(v, lo, hi, dflt) {
+    v = parseInt(v, 10);
+    if (isNaN(v)) return dflt;
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  /* =================== Question generation =================== */
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function pickUnit() {
+    if (settings.unit === "mixed") return Math.random() < 0.5 ? "rad" : "deg";
+    return settings.unit;
+  }
+
+  function makeQuestion(spec) {
+    const unit = spec.unit || pickUnit();
+    if (spec.kind === "regular") {
+      return {
+        kind: "regular", fn: spec.fn, deg: spec.deg, unit,
+        answerVal: T.evalFunc(spec.fn, spec.deg),
+        answerStr: T.exact(spec.fn, spec.deg),
+      };
+    }
+    return {
+      kind: "arc", fn: spec.fn, deg: spec.deg, input: spec.input, unit,
+      answerVal: unit === "deg" ? spec.deg : T.rad(spec.deg),
+      answerStr: T.angleStr(spec.deg, unit),
+    };
+  }
+
+  function buildPool(mode, fns) {
+    const pool = [];
+    fns.forEach((fn) => {
+      if (mode === "regular") {
+        T.ANGLES.filter((d) => d < 360).forEach((deg) => pool.push({ kind: "regular", fn, deg }));
+      } else {
+        T.ARC_TABLE[fn].forEach((r) => pool.push({ kind: "arc", fn, deg: r.deg, input: r.input }));
+      }
+    });
+    return pool;
+  }
+
+  const specKey = (s) => s.kind + s.fn + s.deg + (s.input || "");
+
+  function buildRound(mode, fns, count) {
+    const pool = buildPool(mode, fns);
+    const out = [];
+    let bag = [];
+    while (out.length < count) {
+      if (!bag.length) bag = shuffle(pool.slice());
+      let next = bag.pop();
+      // avoid the same question twice in a row when the pool allows it
+      if (out.length && pool.length > 1 && specKey(next) === specKey(out[out.length - 1])) {
+        bag.unshift(next);
+        next = bag.pop();
+      }
+      out.push(next);
+    }
+    return out.map(makeQuestion);
+  }
+
+  /* =================== Rendering helpers =================== */
+
+  function promptHtml(q) {
+    const arg = q.kind === "regular"
+      ? (q.unit === "deg" ? q.deg + "°" : fmt(T.degToRadStr(q.deg)))
+      : fmt(q.input);
+    return '<span class="fn">' + q.fn + '</span><span class="paren">(</span>' + arg + '<span class="paren">)</span>';
+  }
+
+  function promptPlain(q) {
+    const arg = q.kind === "regular" ? T.angleStr(q.deg, q.unit) : q.input;
+    return q.fn + "(" + T.plain(arg) + ")";
+  }
+
+  function userAnswerHtml(q) {
+    if (!q.userText) return '<span class="muted">' + (q.timedOut ? "time ran out" : "no answer") + "</span>";
+    return fmt(q.userText);
+  }
+
+  function explanation(q) {
+    const d = ((q.deg % 360) + 360) % 360;
+    const pt = "(" + fmt(T.exact("cos", d)) + ", " + fmt(T.exact("sin", d)) + ")";
+    if (q.kind === "regular") {
+      return "At " + fmt(T.degToRadStr(q.deg)) + " (" + q.deg + "°) the point on the circle is " + pt +
+        ". " + q.fn + " = " + FN_MEANING[q.fn] + ".";
+    }
+    const base = q.fn.slice(3);
+    return q.fn + " returns the angle in " + esc(T.ARC_RANGE_TEXT[q.fn]) + " whose " + base + " is " + fmt(q.input) +
+      ". That angle is " + fmt(T.degToRadStr(q.deg)) + " (" + q.deg + "°), at the point " + pt + ".";
+  }
+
+  function answerLine(q) {
+    let s = fmt(q.answerStr);
+    if (q.kind === "arc") s += ' <span class="muted">(' + (q.unit === "deg" ? fmt(T.degToRadStr(q.deg)) : q.deg + "°") + ")</span>";
+    return s;
+  }
+
+  function showOnCircle(q, okLabel, onClose) {
+    App.openCircleModal({
+      title: promptHtml(q) + ' <span class="eq-sm">=</span> ' + fmt(q.answerStr),
+      answer:
+        '<div class="ans-rows">' +
+        '<div><span class="lbl">Correct answer</span> ' + answerLine(q) + "</div>" +
+        '<div><span class="lbl">Your answer</span> ' + userAnswerHtml(q) + "</div></div>" +
+        '<p class="explain">' + explanation(q) + "</p>",
+      deg: q.deg,
+      okLabel,
+      onClose,
+    });
+  }
+
+  /* =================== Fraction answer editor =================== */
+
+  const ed = {
+    num: null, den: null, bar: null, last: null,
+    hasFrac() { return !this.den.classList.contains("hidden"); },
+    showFrac(focus = true) {
+      this.den.classList.remove("hidden");
+      this.bar.classList.remove("hidden");
+      $("frac-editor").classList.add("is-frac");
+      if (focus) { this.den.focus(); this.last = this.den; }
+      this.resize();
+    },
+    hideFrac() {
+      this.den.value = "";
+      this.den.classList.add("hidden");
+      this.bar.classList.add("hidden");
+      $("frac-editor").classList.remove("is-frac");
+      this.num.focus();
+      const n = this.num.value.length;
+      this.num.setSelectionRange(n, n);
+      this.last = this.num;
+      this.resize();
+    },
+    clear() {
+      this.num.value = "";
+      this.hideFrac();
+      $("ans-error").textContent = "";
+    },
+    text() {
+      const n = T.plain(this.num.value.trim()).replace(/^−/, "-");
+      const d = this.hasFrac() ? this.den.value.trim() : "";
+      return d ? n + "/" + d : n;
+    },
+    resize() {
+      const len = Math.max(this.num.value.length, this.hasFrac() ? this.den.value.length : 0);
+      const w = Math.max(3, len + 1.5) + "ch";
+      this.num.style.width = w;
+      this.den.style.width = w;
+      this.bar.style.width = w;
+    },
+    insert(s) {
+      const inp = this.last && !this.last.classList.contains("hidden") ? this.last : this.num;
+      if (/[a-z]/i.test(inp.value) && inp.value.toLowerCase().startsWith("und")) inp.value = "";
+      const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? inp.value.length;
+      inp.value = inp.value.slice(0, a) + s + inp.value.slice(b);
+      inp.focus();
+      inp.setSelectionRange(a + s.length, a + s.length);
+      this.last = inp;
+      this.resize();
+    },
+    makeFraction() {
+      if (this.hasFrac()) { this.den.focus(); this.last = this.den; return; }
+      const v = this.num.value;
+      const a = this.num.selectionStart ?? v.length;
+      // text after the caret becomes the denominator
+      this.num.value = v.slice(0, a);
+      this.den.value = v.slice(a);
+      this.showFrac();
+      this.den.setSelectionRange(0, 0);
+    },
+  };
+
+  /** Replace typed shortcuts ("pi", "sqrt", "r") with symbols, keeping the caret in place. */
+  function autoSymbols(inp) {
+    const before = inp.value;
+    const caret = inp.selectionStart;
+    const rules = [[/sqrt/gi, "√"], [/pi/gi, "π"], [/[−–—]/g, "-"]];
+    let head = before.slice(0, caret), tail = before.slice(caret);
+    rules.forEach(([re, rep]) => { head = head.replace(re, rep); tail = tail.replace(re, rep); });
+    if (head + tail !== before) {
+      inp.value = head + tail;
+      inp.setSelectionRange(head.length, head.length);
+    }
+  }
+
+  function initEditor() {
+    ed.num = $("ans-num");
+    ed.den = $("ans-den");
+    ed.bar = $("frac-bar");
+    ed.last = ed.num;
+
+    [ed.num, ed.den].forEach((inp) => {
+      inp.addEventListener("focus", () => (ed.last = inp));
+      inp.addEventListener("input", () => {
+        if (inp.value.includes("/")) {
+          // pasted or typed slash (e.g. via IME): split into a fraction
+          const i = inp.value.indexOf("/");
+          if (inp === ed.num && !ed.hasFrac()) {
+            const rest = inp.value.slice(i + 1);
+            inp.value = inp.value.slice(0, i);
+            ed.den.value = rest.replace(/\//g, "");
+            ed.showFrac();
+          } else {
+            inp.value = inp.value.replace(/\//g, "");
+          }
+        }
+        autoSymbols(inp);
+        $("ans-error").textContent = "";
+        ed.resize();
+      });
+    });
+
+    ed.num.addEventListener("keydown", (e) => {
+      if (e.key === "/") { e.preventDefault(); ed.makeFraction(); }
+      else if (e.key === "ArrowDown" && ed.hasFrac()) { e.preventDefault(); ed.den.focus(); }
+      else if (e.key === "Enter") { e.preventDefault(); onEnter(); }
+    });
+    ed.den.addEventListener("keydown", (e) => {
+      const atStart = ed.den.selectionStart === 0 && ed.den.selectionEnd === 0;
+      if (e.key === "/") { e.preventDefault(); }
+      else if (e.key === "Backspace" && atStart) {
+        e.preventDefault();
+        if (!ed.den.value) ed.hideFrac();
+        else { ed.num.focus(); const n = ed.num.value.length; ed.num.setSelectionRange(n, n); }
+      }
+      else if (e.key === "ArrowUp") { e.preventDefault(); ed.num.focus(); }
+      else if (e.key === "Enter") { e.preventDefault(); onEnter(); }
+    });
+
+    $("keypad").addEventListener("mousedown", (e) => {
+      if (e.target.closest("button")) e.preventDefault(); // keep focus/caret in the input
+    });
+    $("keypad").querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (quiz.locked) return;
+        const act = b.dataset.act;
+        if (b.dataset.ins) ed.insert(b.dataset.ins);
+        else if (act === "frac") ed.makeFraction();
+        else if (act === "undef") { ed.clear(); ed.num.value = "undefined"; ed.resize(); ed.num.focus(); }
+        else if (act === "clear") ed.clear();
+      })
+    );
+  }
+
+  /* =================== Timer =================== */
+
+  const timer = {
+    total: 0, remaining: 0, running: false, lastTick: 0, handle: null, onExpire: null,
+    start(secs, onExpire) {
+      this.stop();
+      this.total = this.remaining = secs * 1000;
+      this.onExpire = onExpire;
+      this.resume();
+    },
+    resume() {
+      if (this.running || this.remaining <= 0) return;
+      this.running = true;
+      this.lastTick = performance.now();
+      this.handle = setInterval(() => this.tick(), 100);
+      this.draw();
+    },
+    pause() {
+      if (!this.running) return;
+      this.tick();
+      this.running = false;
+      clearInterval(this.handle);
+    },
+    stop() {
+      this.running = false;
+      clearInterval(this.handle);
+      this.handle = null;
+    },
+    tick() {
+      const now = performance.now();
+      this.remaining -= now - this.lastTick;
+      this.lastTick = now;
+      this.draw();
+      if (this.remaining <= 0 && this.running) {
+        this.stop();
+        this.remaining = 0;
+        if (this.onExpire) this.onExpire();
+      }
+    },
+    draw() {
+      const s = Math.max(0, Math.ceil(this.remaining / 1000));
+      const m = Math.floor(s / 60);
+      $("q-timer").textContent = "⏱ " + m + ":" + String(s % 60).padStart(2, "0");
+      $("q-timer").classList.toggle("low", this.remaining <= Math.min(5000, this.total * 0.2));
+      $("timer-fill").style.width = (this.total ? (100 * Math.max(0, this.remaining)) / this.total : 0) + "%";
+    },
+  };
+
+  /* =================== Quiz flow =================== */
+
+  const quiz = {
+    questions: [], idx: 0, startedAt: 0, locked: false, advanceTimer: null,
+    mode: "regular", fns: [], feedback: "immediate", timerOn: false, timerMode: "question", timerSecs: 30,
+  };
+
+  function showScreen(name) {
+    document.querySelectorAll("#practice .pscreen").forEach((s) => s.classList.toggle("active", s.id === "practice-" + name));
+  }
+
+  function startRound(questions) {
+    Object.assign(quiz, {
+      questions, idx: 0, startedAt: Date.now(), locked: false,
+      feedback: settings.feedback, timerOn: settings.timerOn, timerMode: settings.timerMode, timerSecs: settings.timerSecs,
+    });
+    showScreen("quiz");
+    const t = quiz.timerOn;
+    $("q-timer").classList.toggle("hidden", !t);
+    $("timer-bar").classList.toggle("hidden", !t);
+    timer.stop();
+    if (t && quiz.timerMode === "round") timer.start(quiz.timerSecs, onRoundExpire);
+    showQuestion();
+  }
+
+  function current() { return quiz.questions[quiz.idx]; }
+
+  function updateTopbar() {
+    const answered = quiz.questions.filter((q) => q.done).length;
+    const correct = quiz.questions.filter((q) => q.correct).length;
+    $("q-progress").textContent = "Question " + (quiz.idx + 1) + " / " + quiz.questions.length;
+    $("q-score").textContent = quiz.feedback === "immediate" ? "✓ " + correct + " / " + answered : answered + " answered";
+  }
+
+  function showQuestion() {
+    const q = current();
+    quiz.locked = false;
+    $("q-prompt").innerHTML = promptHtml(q);
+    $("q-sub").textContent = q.kind === "regular"
+      ? "Give the exact value. Type / for a fraction, “pi” for π, “sqrt” for √, or press undefined."
+      : "Give the angle in " + (q.unit === "deg" ? "degrees" : "radians") + ".";
+    $("deg-key").classList.toggle("hidden", !(q.kind === "arc" && q.unit === "deg"));
+    $("feedback").className = "feedback hidden";
+    $("feedback").innerHTML = "";
+    $("submit-btn").textContent = "Check";
+    $("answer-area").classList.remove("right", "wrong");
+    ed.clear();
+    updateTopbar();
+    if (quiz.timerOn && quiz.timerMode === "question") timer.start(quiz.timerSecs, onQuestionExpire);
+    else if (quiz.timerOn) timer.resume();
+    setTimeout(() => ed.num.focus(), 0);
+  }
+
+  function onEnter() {
+    if (App.isModalOpen()) return;
+    if (quiz.locked) { if (quiz.advanceTimer) next(); return; }
+    submit();
+  }
+
+  function submit() {
+    if (quiz.locked) return;
+    const q = current();
+    const res = T.parseAnswer(ed.num.value, ed.hasFrac() ? ed.den.value : "");
+    if (!res.ok) {
+      $("ans-error").textContent = res.error;
+      ed.num.focus();
+      return;
+    }
+    q.userText = ed.text();
+    q.userVal = res.value;
+    q.correct = T.sameValue(res.value, q.answerVal);
+    q.done = true;
+    afterAnswer(q);
+  }
+
+  function onQuestionExpire() {
+    const q = current();
+    if (!q || quiz.locked) return;
+    const typed = ed.text();
+    q.userText = typed && typed !== "/" ? typed : "";
+    q.timedOut = true;
+    q.correct = false;
+    q.done = true;
+    afterAnswer(q);
+  }
+
+  function onRoundExpire() {
+    // whatever is in the box right now still counts if it is right
+    const q = current();
+    if (q && !quiz.locked && !q.done) {
+      const res = T.parseAnswer(ed.num.value, ed.hasFrac() ? ed.den.value : "");
+      q.userText = ed.text();
+      q.correct = res.ok && T.sameValue(res.value, q.answerVal);
+      q.timedOut = !q.correct;
+      q.done = true;
+    }
+    App.closeModal();
+    finish("Time's up!");
+  }
+
+  function afterAnswer(q) {
+    quiz.locked = true;
+    if (quiz.timerOn) {
+      if (quiz.timerMode === "question") timer.stop(); else timer.pause();
+    }
+    updateTopbar();
+
+    if (quiz.feedback === "end") {
+      next();
+      return;
+    }
+
+    const fb = $("feedback");
+    if (q.correct) {
+      $("answer-area").classList.add("right");
+      fb.className = "feedback good";
+      fb.innerHTML = "✓ Correct!";
+      quiz.advanceTimer = setTimeout(next, 750);
+      $("submit-btn").textContent = "Next";
+    } else {
+      $("answer-area").classList.add("wrong");
+      fb.className = "feedback bad";
+      fb.innerHTML = (q.timedOut ? "⏱ Time's up. " : "✗ Not quite. ") +
+        "The answer is <strong>" + answerLine(q) + "</strong>" +
+        ' <button class="link-btn" id="fb-circle">Show on unit circle</button>';
+      $("submit-btn").textContent = "Next";
+      quiz.advanceTimer = true;
+      const open = () => showOnCircle(q, isLast() ? "See results" : "Next question", next);
+      $("fb-circle").addEventListener("click", open);
+      open();
+    }
+  }
+
+  function isLast() { return quiz.idx >= quiz.questions.length - 1; }
+
+  function next() {
+    if (quiz.advanceTimer && quiz.advanceTimer !== true) clearTimeout(quiz.advanceTimer);
+    quiz.advanceTimer = null;
+    if (!$("practice-quiz").classList.contains("active")) return;
+    if (isLast()) { finish(); return; }
+    quiz.idx++;
+    showQuestion();
+  }
+
+  function finish(reason) {
+    timer.stop();
+    if (quiz.advanceTimer && quiz.advanceTimer !== true) clearTimeout(quiz.advanceTimer);
+    quiz.advanceTimer = null;
+    quiz.locked = true;
+    renderResults(reason);
+    showScreen("results");
+  }
+
+  /* =================== Results =================== */
+
+  function renderResults(reason) {
+    const qs = quiz.questions;
+    const answered = qs.filter((q) => q.done);
+    const correct = qs.filter((q) => q.correct).length;
+    const pct = qs.length ? Math.round((100 * correct) / qs.length) : 0;
+    const secs = Math.round((Date.now() - quiz.startedAt) / 1000);
+    $("res-title").textContent = reason || (pct === 100 ? "Perfect round!" : "Round complete");
+    $("res-sub").textContent = correct + " of " + qs.length + " correct" +
+      (answered.length < qs.length ? " · " + (qs.length - answered.length) + " not reached" : "") +
+      " · " + Math.floor(secs / 60) + "m " + (secs % 60) + "s";
+    const ring = $("res-score");
+    ring.textContent = pct + "%";
+    ring.style.setProperty("--pct", pct);
+    ring.className = "score-ring " + (pct >= 80 ? "good" : pct >= 50 ? "ok" : "bad");
+
+    $("missed-btn").disabled = !qs.some((q) => !q.correct);
+
+    $("res-list").innerHTML = qs.map((q, i) => {
+      const status = !q.done ? "skip" : q.correct ? "right" : "wrong";
+      const icon = { right: "✓", wrong: "✗", skip: "–" }[status];
+      return '<div class="res-row ' + status + '">' +
+        '<span class="res-icon">' + icon + "</span>" +
+        '<span class="res-q">' + promptHtml(q) + "</span>" +
+        '<span class="res-a"><span class="lbl">You</span> ' + (q.done ? userAnswerHtml(q) : '<span class="muted">not reached</span>') + "</span>" +
+        '<span class="res-a"><span class="lbl">Answer</span> ' + answerLine(q) + "</span>" +
+        '<button class="link-btn res-circle" data-i="' + i + '">Unit circle</button></div>';
+    }).join("");
+    $("res-list").querySelectorAll(".res-circle").forEach((b) =>
+      b.addEventListener("click", () => showOnCircle(qs[+b.dataset.i], "Close"))
+    );
+  }
+
+  function freshCopy(q) { return makeQuestion({ kind: q.kind, fn: q.fn, deg: q.deg, input: q.input, unit: q.unit }); }
+
+  /* =================== Init =================== */
+
+  function startFromSettings() {
+    const fns = selectedFns();
+    if (!fns.length) {
+      $("fn-error").textContent = "Pick at least one function.";
+      return;
+    }
+    quiz.mode = settings.mode;
+    quiz.fns = fns.slice();
+    startRound(buildRound(settings.mode, fns, settings.count));
+  }
+
+  function init() {
+    initEditor();
+    bindSeg("#mode-seg", "mode", "mode");
+    bindSeg("#unit-seg", "unit", "unit");
+    bindSeg("#timer-mode-seg", "tmode", "timerMode");
+    bindSeg("#feedback-seg", "fb", "feedback");
+
+    $("fn-all").addEventListener("click", () => { setSelectedFns(fnList().slice()); renderChips(); });
+    $("fn-none").addEventListener("click", () => { setSelectedFns([]); renderChips(); });
+
+    const setCount = (v) => { settings.count = clampInt(v, 1, 200, DEFAULTS.count); saveSettings(); syncSetupUI(); };
+    $("q-count-range").addEventListener("input", (e) => setCount(e.target.value));
+    $("q-count").addEventListener("change", (e) => setCount(e.target.value));
+
+    const setSecs = (v) => { settings.timerSecs = clampInt(v, 1, 3600, DEFAULTS.timerSecs); saveSettings(); syncSetupUI(); };
+    $("timer-range").addEventListener("input", (e) => setSecs(e.target.value));
+    $("timer-secs").addEventListener("change", (e) => setSecs(e.target.value));
+    $("timer-on").addEventListener("change", (e) => { settings.timerOn = e.target.checked; saveSettings(); syncSetupUI(); });
+
+    $("start-btn").addEventListener("click", startFromSettings);
+    $("submit-btn").addEventListener("click", () => (quiz.locked ? next() : submit()));
+    $("quit-btn").addEventListener("click", () => finish("Round ended early"));
+
+    $("again-btn").addEventListener("click", () => startRound(buildRound(quiz.mode, quiz.fns, quiz.questions.length)));
+    $("missed-btn").addEventListener("click", () => {
+      const missed = quiz.questions.filter((q) => !q.correct).map(freshCopy);
+      if (missed.length) startRound(shuffle(missed));
+    });
+    $("setup-btn").addEventListener("click", () => showScreen("setup"));
+
+    syncSetupUI();
+  }
+
+  window.Practice = { init };
+})();
