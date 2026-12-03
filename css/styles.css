@@ -327,7 +327,7 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 .quiz-top .pill { background: none; padding: 4px 0; }
 .quiz-top { gap: 18px; }
 .pill.timer.low { color: var(--bad); font-weight: 800; }
-.timer-bar { height: 5px; background: var(--line); border-radius: var(--card-inner-r); margin-top: 12px; overflow: hidden; }
+.timer-bar { height: 2px; background: var(--line); border-radius: var(--card-inner-r); margin-top: 12px; overflow: hidden; }
 #timer-fill { height: 100%; width: 100%; background: var(--accent); transition: width 0.1s linear; }
 
 .prompt {
@@ -421,8 +421,11 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 .modal-answer { margin: 12px 0 4px; }
 .ans-rows { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
 .ans-rows > div { display: flex; align-items: center; gap: 8px; }
-.explain { font-size: 0.92rem; color: var(--muted); text-align: center; margin: 10px 0 0; line-height: 1.9; }
-.explain .mathv { color: var(--ink); }
+.explain { font-size: 0.92rem; color: var(--ink); text-align: center; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.explain .ex-line { line-height: 1.5; }
+.explain .mathv { color: var(--ink); vertical-align: middle; }
+.explain .frac { font-size: 0.85em; margin: 0 1px; }
+.nw { white-space: nowrap; }
 .modal-foot { display: flex; justify-content: center; margin-top: 6px; }
 @keyframes fade { from { opacity: 0; } }
 

@@ -203,26 +203,30 @@
     return fmt(q.userText);
   }
 
-  function explanation(q) {
-    const text = baseExplanation(q);
-    if (!q.coef) return text;
-    const [n, m] = q.coef;
-    const c = m === 1 ? String(n) : fmt(n + "/" + m);
-    const bare = Object.assign({}, q, { coef: null });
-    return text + " So " + promptHtml(bare) + " = " + fmt(q.baseStr) + ", and " + c + " × " + fmt(q.baseStr) +
-      " = " + fmt(q.answerStr) + ".";
-  }
+  /** Keep a math expression on one line. */
+  const nw = (html) => '<span class="nw">' + html + "</span>";
 
-  function baseExplanation(q) {
+  /** Step-by-step explanation, one short line per step. */
+  function explanation(q) {
     const d = ((q.deg % 360) + 360) % 360;
-    const pt = "(" + fmt(T.exact("cos", d)) + ", " + fmt(T.exact("sin", d)) + ")";
+    const pt = nw("(" + fmt(T.exact("cos", d)) + ", " + fmt(T.exact("sin", d)) + ")");
+    const angle = nw(fmt(T.degToRadStr(q.deg))) + " (" + T.plain(q.deg + "°") + ")";
+    const bare = Object.assign({}, q, { coef: null });
+    const lines = [];
     if (q.kind === "regular") {
-      return "At " + fmt(T.degToRadStr(q.deg)) + " (" + q.deg + "°) the point on the circle is " + pt +
-        ". " + q.fn + " = " + FN_MEANING[q.fn] + ".";
+      lines.push("At " + angle + ", the point on the circle is " + pt + ".");
+      lines.push("Since " + nw(q.fn + " = " + FN_MEANING[q.fn]) + ", " + nw(promptHtml(bare) + " = " + fmt(q.baseStr)) + ".");
+    } else {
+      const base = q.fn.slice(3);
+      lines.push(nw(q.fn) + " gives the angle y with " + nw(esc(T.ARC_RANGE_TEXT[q.fn])) + " whose " + base + " is " + nw(fmt(q.input)) + ".");
+      lines.push("That angle is " + angle + ", at the point " + pt + ".");
     }
-    const base = q.fn.slice(3);
-    return q.fn + " returns the angle y, with " + esc(T.ARC_RANGE_TEXT[q.fn]) + ", whose " + base + " is " + fmt(q.input) +
-      ". That angle is " + fmt(T.degToRadStr(q.deg)) + " (" + q.deg + "°), at the point " + pt + ".";
+    if (q.coef) {
+      const [n, m] = q.coef;
+      const c = m === 1 ? String(n) : fmt(n + "/" + m);
+      lines.push("Multiply by the coefficient: " + nw(c + " × " + fmt(q.baseStr) + " = " + fmt(q.answerStr)) + ".");
+    }
+    return lines.map((l) => '<span class="ex-line">' + l + "</span>").join("");
   }
 
   function answerLine(q) {
@@ -241,9 +245,9 @@
       title: promptHtml(q) + ' <span class="eq-sm">=</span> ' + fmt(q.answerStr),
       answer:
         '<div class="ans-rows">' +
-        '<div><span class="lbl">Correct answer</span> ' + answerLine(q) + "</div>" +
-        '<div><span class="lbl">Your answer</span> ' + userAnswerHtml(q) + "</div></div>" +
-        '<p class="explain">' + explanation(q) + "</p>",
+        '<div><span class="lbl">Correct answer:</span> ' + answerLine(q) + "</div>" +
+        '<div><span class="lbl">Your answer:</span> ' + userAnswerHtml(q) + "</div></div>" +
+        '<div class="explain">' + explanation(q) + "</div>",
       deg: q.deg,
       okLabel,
       onClose,
@@ -613,8 +617,8 @@
       return '<div class="res-row ' + status + '">' +
         '<span class="res-icon">' + icon + "</span>" +
         '<span class="res-q">' + promptHtml(q) + "</span>" +
-        '<span class="res-a"><span class="lbl">You</span> ' + (q.done ? userAnswerHtml(q) : '<span class="muted">not reached</span>') + "</span>" +
-        '<span class="res-a"><span class="lbl">Answer</span> ' + answerLine(q) + "</span>" +
+        '<span class="res-a"><span class="lbl">You:</span> ' + (q.done ? userAnswerHtml(q) : '<span class="muted">not reached</span>') + "</span>" +
+        '<span class="res-a"><span class="lbl">Answer:</span> ' + answerLine(q) + "</span>" +
         '<button class="link-btn res-circle" data-i="' + i + '">Unit circle</button></div>';
     }).join("");
     $("res-list").querySelectorAll(".res-circle").forEach((b) =>
