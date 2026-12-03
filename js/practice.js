@@ -59,9 +59,6 @@
         renderChips();
       })
     );
-    $("mode-desc").textContent = settings.mode === "arc"
-      ? "Given a value, find the angle (the principal value of the inverse function)."
-      : "Given an angle, find the exact value of the function.";
     $("fn-error").textContent = "";
   }
 
@@ -74,11 +71,6 @@
     $("timer-on").checked = settings.timerOn;
     $("timer-opts").classList.toggle("disabled", !settings.timerOn);
     if (sliders.timer) sliders.timer.setValue(settings.timerSecs);
-    $("unit-desc").textContent = {
-      rad: "Angles are shown, and arc answers are expected, in radians.",
-      deg: "Angles are shown, and arc answers are expected, in degrees.",
-      mixed: "Each question randomly uses radians or degrees.",
-    }[settings.unit];
     renderChips();
   }
 
@@ -91,7 +83,7 @@
         saveSettings();
         syncSetupUI();
         // switching function sets slides the new set in from that side
-        if (key === "mode") { App.swipe($("mode-desc"), dir); App.swipe(document.querySelector(".chip-block"), dir); }
+        if (key === "mode") { App.swipe(document.querySelector(".chip-block"), dir); }
       })
     );
   }

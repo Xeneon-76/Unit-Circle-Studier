@@ -102,7 +102,7 @@
         const cx = px(d, R + 62), cy = py(d, R + 60);
         text(g, cx, cy, coordText(d), "uc-coord");
       }
-      el("circle", { cx: px(d), cy: py(d), r: selNorm === d ? 4.5 : 3, class: "uc-dot" }, g);
+      el("circle", { cx: px(d), cy: py(d), r: 3, class: "uc-dot" }, g);
       if (opts.onSelect) {
         // Generous invisible hit target
         const hit = el("circle", { cx: px(d, R + 8), cy: py(d, R + 8), r: 17, class: "uc-hit", tabindex: 0, role: "button", "aria-label": d + " degrees" }, g);
