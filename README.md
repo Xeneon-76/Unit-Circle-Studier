@@ -20,7 +20,7 @@ and visit http://localhost:8765.
 ## Practice
 
 - Pick **Regular functions** (angle → value) or **Arc functions** (value → angle), then turn individual functions on or off.
-- Answer box: typing `/` starts a fraction, and Backspace in an empty denominator removes it. Type `pi` for π and `sqrt` for √, or use the buttons. Press **undefined** when the value doesn't exist.
+- Answer box: typing `/` starts a fraction, and Backspace in an empty denominator removes it. Type `pi` for π and `sqrt` for √, or use the π and √ buttons. Press **undefined** when the value doesn't exist.
 - When you miss a question, the correct answer appears as text along with a unit-circle popup showing where the angle is.
 
 ### Settings (saved in the browser)
@@ -30,7 +30,8 @@ The sliders are number lines with an orange marker. Drag the marker, or flick it
 - Number of questions
 - Angle units: radians, degrees or mixed
 - Optional timer, per question or for the whole round; the time limit shows as minutes and seconds
-- Answer check: **When finished** (review everything at the end) or **After incorrect answer**
+- Coefficients: **None**, **Whole number** (e.g. 3·sin(π/6)) or **Fraction** (e.g. ⅔·arccos(1/2))
+- Answer check: **When finished** (review everything at the end) or **After each question** (see whether you were right before moving on)
 
 ## Theme
 

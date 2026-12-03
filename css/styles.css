@@ -310,7 +310,7 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 .quiz-top .pill { background: none; padding: 4px 0; }
 .quiz-top { gap: 18px; }
 .pill.timer.low { color: var(--bad); font-weight: 800; }
-.timer-bar { height: 5px; background: var(--bg); border-radius: var(--card-inner-r); margin-top: 12px; overflow: hidden; }
+.timer-bar { height: 5px; background: var(--line); border-radius: var(--card-inner-r); margin-top: 12px; overflow: hidden; }
 #timer-fill { height: 100%; width: 100%; background: var(--accent); transition: width 0.1s linear; }
 
 .prompt {
@@ -318,7 +318,8 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
   gap: 2px; margin: 26px 0 6px; min-height: 72px;
 }
 .prompt .fn { font-style: normal; margin-right: 2px; }
-.prompt .paren { font-size: 1.5em; font-weight: 300; color: var(--muted); }
+.prompt .paren { font-size: 1.5em; font-weight: 300; color: var(--ink); }
+.coef { display: inline-flex; align-items: center; margin-right: 4px; }
 .prompt .mathv { font-size: 1em; }
 
 .answer-area {
@@ -378,7 +379,7 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 .res-row.right .res-icon { color: var(--good); }
 .res-row.wrong .res-icon { color: var(--bad); }
 .res-q { font-family: var(--math); font-size: 1.15rem; display: flex; align-items: center; }
-.res-q .paren { color: var(--muted); }
+.res-q .paren { color: var(--ink); }
 .res-a { display: flex; align-items: center; gap: 6px; }
 .lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
 
@@ -393,7 +394,7 @@ button.primary.big { width: 100%; margin-top: 18px; padding: 14px; font-size: 1.
 }
 .modal-x { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 1.6rem; color: var(--muted); line-height: 1; }
 #modal-title { font-family: var(--math); font-size: 1.6rem; display: flex; align-items: center; justify-content: center; gap: 2px; font-weight: 600; }
-#modal-title .paren { color: var(--muted); }
+#modal-title .paren { color: var(--ink); }
 .eq-sm { margin: 0 8px; color: var(--muted); }
 .modal-answer { margin: 12px 0 4px; }
 .ans-rows { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }

@@ -16,6 +16,13 @@
     timerMode: "question",
     timerSecs: 30,
     feedback: "immediate",
+    coef: "none",
+  };
+
+  // Coefficients put in front of the function when that setting is on
+  const COEFS = {
+    whole: [[2, 1], [3, 1], [4, 1]],
+    fraction: [[1, 2], [1, 3], [2, 3], [3, 2], [1, 4], [3, 4]],
   };
 
   let settings = loadSettings();
@@ -66,6 +73,7 @@
     App.setSeg("#mode-seg", document.querySelector('#mode-seg [data-mode="' + settings.mode + '"]'));
     App.setSeg("#unit-seg", document.querySelector('#unit-seg [data-unit="' + settings.unit + '"]'));
     App.setSeg("#timer-mode-seg", document.querySelector('#timer-mode-seg [data-tmode="' + settings.timerMode + '"]'));
+    App.setSeg("#coef-seg", document.querySelector('#coef-seg [data-coef="' + settings.coef + '"]'));
     App.setSeg("#feedback-seg", document.querySelector('#feedback-seg [data-fb="' + settings.feedback + '"]'));
     if (sliders.count) sliders.count.setValue(settings.count);
     $("timer-on").checked = settings.timerOn;
@@ -109,19 +117,33 @@
     return settings.unit;
   }
 
+  function pickCoef(spec, unit) {
+    const list = COEFS[settings.coef];
+    if (!list) return null;
+    // an arc answer in degrees must stay a whole number of degrees
+    const ok = spec.kind === "arc" && unit === "deg" ? list.filter(([n, m]) => (spec.deg * n) % m === 0) : list;
+    const pick = ok.length ? ok : list.filter(([, m]) => m === 1);
+    return pick.length ? pick[Math.floor(Math.random() * pick.length)] : null;
+  }
+
   function makeQuestion(spec) {
     const unit = spec.unit || pickUnit();
+    const coef = spec.coef !== undefined ? spec.coef : pickCoef(spec, unit);
+    const [n, m] = coef || [1, 1];
     if (spec.kind === "regular") {
+      const base = T.evalFunc(spec.fn, spec.deg);
       return {
-        kind: "regular", fn: spec.fn, deg: spec.deg, unit,
-        answerVal: T.evalFunc(spec.fn, spec.deg),
-        answerStr: T.exact(spec.fn, spec.deg),
+        kind: "regular", fn: spec.fn, deg: spec.deg, unit, coef,
+        baseStr: T.exact(spec.fn, spec.deg),
+        answerVal: base === null ? null : (base * n) / m,
+        answerStr: T.mulExact(T.exact(spec.fn, spec.deg), n, m),
       };
     }
     return {
-      kind: "arc", fn: spec.fn, deg: spec.deg, input: spec.input, unit,
-      answerVal: unit === "deg" ? spec.deg : T.rad(spec.deg),
-      answerStr: T.angleStr(spec.deg, unit),
+      kind: "arc", fn: spec.fn, deg: spec.deg, input: spec.input, unit, coef,
+      baseStr: T.angleStr(spec.deg, unit),
+      answerVal: ((unit === "deg" ? spec.deg : T.rad(spec.deg)) * n) / m,
+      answerStr: unit === "deg" ? (spec.deg * n) / m + "°" : T.piFracStr(spec.deg * n, 180 * m),
     };
   }
 
@@ -162,7 +184,13 @@
     const arg = q.kind === "regular"
       ? (q.unit === "deg" ? q.deg + "°" : fmt(T.degToRadStr(q.deg)))
       : fmt(q.input);
-    return '<span class="fn">' + q.fn + '</span><span class="paren">(</span>' + arg + '<span class="paren">)</span>';
+    return coefHtml(q) + '<span class="fn">' + q.fn + '</span><span class="paren">(</span>' + arg + '<span class="paren">)</span>';
+  }
+
+  function coefHtml(q) {
+    if (!q.coef) return "";
+    const [n, m] = q.coef;
+    return '<span class="coef">' + (m === 1 ? n : fmt(n + "/" + m)) + "</span>";
   }
 
   function promptPlain(q) {
@@ -176,6 +204,16 @@
   }
 
   function explanation(q) {
+    const text = baseExplanation(q);
+    if (!q.coef) return text;
+    const [n, m] = q.coef;
+    const c = m === 1 ? String(n) : fmt(n + "/" + m);
+    const bare = Object.assign({}, q, { coef: null });
+    return text + " So " + promptHtml(bare) + " = " + fmt(q.baseStr) + ", and " + c + " × " + fmt(q.baseStr) +
+      " = " + fmt(q.answerStr) + ".";
+  }
+
+  function baseExplanation(q) {
     const d = ((q.deg % 360) + 360) % 360;
     const pt = "(" + fmt(T.exact("cos", d)) + ", " + fmt(T.exact("sin", d)) + ")";
     if (q.kind === "regular") {
@@ -189,7 +227,12 @@
 
   function answerLine(q) {
     let s = fmt(q.answerStr);
-    if (q.kind === "arc") s += ' <span class="muted">(' + (q.unit === "deg" ? fmt(T.degToRadStr(q.deg)) : q.deg + "°") + ")</span>";
+    if (q.kind === "arc") {
+      // the same answer in the other unit, after any coefficient
+      const [n, m] = q.coef || [1, 1];
+      const other = q.unit === "deg" ? fmt(T.piFracStr(q.deg * n, 180 * m)) : +((q.deg * n) / m).toFixed(2) + "°";
+      s += ' <span class="muted">(' + other + ")</span>";
+    }
     return s;
   }
 
@@ -408,7 +451,8 @@
     showScreen("quiz");
     const t = quiz.timerOn;
     $("q-timer").classList.toggle("hidden", !t);
-    $("timer-bar").classList.toggle("hidden", !t);
+    $("timer-bar").classList.remove("hidden");
+    $("timer-fill").style.width = t ? "100%" : "0%";
     timer.stop();
     if (t && quiz.timerMode === "round") timer.start(quiz.timerSecs, onRoundExpire);
     showQuestion();
@@ -418,6 +462,10 @@
 
   function updateTopbar() {
     $("q-progress").textContent = "Question " + (quiz.idx + 1) + " / " + quiz.questions.length;
+    if (!quiz.timerOn) {
+      const done = quiz.questions.filter((q) => q.done).length;
+      $("timer-fill").style.width = (100 * done) / quiz.questions.length + "%";
+    }
   }
 
   function showQuestion() {
@@ -501,9 +549,11 @@
     if (q.correct) {
       $("answer-area").classList.add("right");
       fb.className = "feedback good";
-      fb.innerHTML = "✓ Correct!";
-      quiz.advanceTimer = setTimeout(next, 750);
-      $("submit-btn").textContent = "Next";
+      fb.innerHTML = "✓ Correct! <strong>" + answerLine(q) + "</strong>" +
+        ' <button class="link-btn" id="fb-circle">Show on unit circle</button>';
+      $("submit-btn").textContent = isLast() ? "See results" : "Next";
+      quiz.advanceTimer = true; // wait for Next / Enter
+      $("fb-circle").addEventListener("click", () => showOnCircle(q, isLast() ? "See results" : "Next question", next));
     } else {
       $("answer-area").classList.add("wrong");
       fb.className = "feedback bad";
@@ -572,7 +622,7 @@
     );
   }
 
-  function freshCopy(q) { return makeQuestion({ kind: q.kind, fn: q.fn, deg: q.deg, input: q.input, unit: q.unit }); }
+  function freshCopy(q) { return makeQuestion({ kind: q.kind, fn: q.fn, deg: q.deg, input: q.input, unit: q.unit, coef: q.coef }); }
 
   /* =================== Init =================== */
 
@@ -593,6 +643,7 @@
     bindSeg("#unit-seg", "unit", "unit");
     bindSeg("#timer-mode-seg", "tmode", "timerMode");
     bindSeg("#feedback-seg", "fb", "feedback");
+    bindSeg("#coef-seg", "coef", "coef");
 
     $("fn-all").addEventListener("click", () => { setSelectedFns(fnList().slice()); renderChips(); });
     $("fn-none").addEventListener("click", () => { setSelectedFns([]); renderChips(); });

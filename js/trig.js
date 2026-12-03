@@ -43,6 +43,37 @@
 
   function degStr(deg) { return deg + "°"; }
 
+  /** (num/den)·π as a string, e.g. (5, 12) → "5π/12". */
+  function piFracStr(num, den) {
+    if (num === 0) return "0";
+    const sign = num * den < 0 ? "-" : "";
+    num = Math.abs(num); den = Math.abs(den);
+    const g = gcd(num, den);
+    num /= g; den /= g;
+    const top = (num === 1 ? "" : num) + "π";
+    return sign + (den === 1 ? top : top + "/" + den);
+  }
+
+  /**
+   * Multiply an exact value string like "-2√3/3" by the fraction n/m, keeping it exact.
+   * Handles the forms this app produces: [−][a][√r][/d], plus "undefined".
+   */
+  function mulExact(str, n, m) {
+    if (str === UNDEF) return UNDEF;
+    const mt = /^(-)?(\d+)?(?:√(\d+))?(?:\/(\d+))?$/.exec(str);
+    if (!mt || (mt[2] === undefined && mt[3] === undefined)) throw new Error("can't scale " + str);
+    const neg = !!mt[1] !== n * m < 0;
+    let a = mt[2] !== undefined ? +mt[2] : 1;
+    const r = mt[3] !== undefined ? +mt[3] : 1;
+    let d = mt[4] !== undefined ? +mt[4] : 1;
+    if (a === 0) return "0";
+    a *= Math.abs(n); d *= Math.abs(m);
+    const g = gcd(a, d);
+    a /= g; d /= g;
+    const body = (r > 1 ? (a === 1 ? "" : a) + "√" + r : String(a)) + (d === 1 ? "" : "/" + d);
+    return (neg ? "-" : "") + body;
+  }
+
   function angleStr(deg, unit) { return unit === "deg" ? degStr(deg) : degToRadStr(deg); }
 
   /** Numeric value of a trig function at an angle in degrees (null = undefined). */
@@ -263,7 +294,7 @@
 
   window.Trig = {
     ANGLES, FUNCS, ARC_FUNCS, ARC_TABLE, ARC_RANGE_TEXT, UNDEF,
-    rad, degToRadStr, degStr, angleStr, evalFunc, exact, exactStr,
+    rad, degToRadStr, degStr, angleStr, evalFunc, exact, exactStr, mulExact, piFracStr,
     fmt, plain, esc, parseAnswer, sameValue, evaluate,
   };
 })();

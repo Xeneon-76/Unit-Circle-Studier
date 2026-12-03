@@ -102,6 +102,15 @@
             </div>
 
             <div class="setting">
+              <label>Coefficients</label>
+              <div class="seg" id="coef-seg">
+                <button class="seg-btn" data-coef="none">None</button>
+                <button class="seg-btn" data-coef="whole">Whole number</button>
+                <button class="seg-btn" data-coef="fraction">Fraction</button>
+              </div>
+            </div>
+
+            <div class="setting">
               <label class="check"><input type="checkbox" id="timer-on" /> Use a timer</label>
               <div class="timer-opts" id="timer-opts">
                 <div class="seg" id="timer-mode-seg">
@@ -116,7 +125,7 @@
               <label>Answer check</label>
               <div class="seg" id="feedback-seg">
                 <button class="seg-btn" data-fb="end">When finished</button>
-                <button class="seg-btn" data-fb="immediate">After incorrect answer</button>
+                <button class="seg-btn" data-fb="immediate">After each question</button>
               </div>
             </div>
 
@@ -151,8 +160,6 @@
           <div class="keypad" id="keypad">
             <button data-ins="π" title="Insert π (or type “pi”)">π</button>
             <button data-ins="√" title="Insert √ (or type “sqrt”)">√</button>
-            <button data-act="frac" title="Fraction (or type /)">a⁄b</button>
-            <button data-ins="-" title="Negative">−</button>
             <button data-act="undef" title="Undefined">undefined</button>
             <button data-act="clear" title="Clear">clear</button>
             <button data-ins="°" id="deg-key" title="Degree sign">°</button>
