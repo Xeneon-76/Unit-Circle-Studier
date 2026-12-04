@@ -11,8 +11,10 @@ sign-in prompts. Your settings are saved between sessions.
 - Keep the .exe in the unzipped folder with the other files (it uses `index.html` and `launcher\webview2`).
   You can right-click it → **Send to → Desktop (create shortcut)**, or pin the open window to the taskbar.
 - The first time, Windows may say "Windows protected your PC" because the program isn't signed. Click **More info → Run anyway**.
-- If Windows says **Smart App Control blocked** it, that setting doesn't allow unsigned programs at all. Use the
-  [online version](#use-it-online) and choose **Install app** in Edge or Chrome instead: you get the same app window and θ icon.
+- **If Windows blocks it** ("Smart App Control blocked an app" / "isn't trusted"): double-click
+  **Unit Circle Study (shortcut setup).cmd** instead. It opens the app in its own window and adds a
+  **Unit Circle Study** shortcut with the θ icon to your Desktop and Start menu, so after that you open it from there.
+  It only uses Windows and Edge/Chrome, which Smart App Control trusts. (If you move the folder, run it again.)
 - It runs on WebView2, the browser engine built into Windows 10 and 11. If that's missing, it opens the app in Edge or Chrome.
   On a Mac, open `index.html` instead.
 
