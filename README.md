@@ -2,39 +2,15 @@
 
 A small study app for unit-circle trig values. It's plain HTML, CSS and JavaScript, with no build step and nothing to install.
 
-## Download (Windows)
+## Run it
 
-1. **[Download the zip](https://github.com/Xeneon-76/Unit-Circle-Studier/archive/refs/heads/main.zip)** and unzip it.
-2. Double-click **Set up Unit Circle Study** once. If Windows says "Windows protected your PC", click **More info → Run anyway**.
-3. The app opens in its own window, and a **Unit Circle Study** shortcut with the θ icon appears in the folder,
-   on your Desktop and in the Start menu. Open the app from any of them from now on (you can pin it to the taskbar too).
-
-It opens in Edge (or Chrome) app mode: its own window with no tabs or address bar, and it works offline.
-It only uses programs that come with Windows and the browser, so Smart App Control doesn't block it.
-If you move the folder, run **Set up Unit Circle Study** again. On a Mac, open `index.html`.
-
-<details>
-<summary>Optional: the WebView2 launcher (.exe)</summary>
-
-`launcher/Launcher.cs` is a small C# program that hosts the app with WebView2 instead of the browser.
-`launcher\build.ps1` builds it as `Unit Circle Study.exe` (and `launcher\make-icon.ps1` redraws the icon).
-It isn't included because it's unsigned, and Windows Smart App Control blocks unsigned programs; it works on PCs
-where Smart App Control is off, or once it's code-signed. `launcher\webview2` holds Microsoft's WebView2 SDK files
-(from the Microsoft.Web.WebView2 NuGet package, BSD-style license in that folder).
-</details>
-
-## Use it online
-
-https://xeneon-76.github.io/Unit-Circle-Studier/ (once GitHub Pages is turned on). It can be installed from the browser too,
-and works offline after the first visit.
-
-## Run it locally
-
-Serve the folder and visit http://localhost:8765:
+Open `index.html` in a browser, or serve the folder:
 
 ```
 python -m http.server 8765
 ```
+
+and visit http://localhost:8765.
 
 ## Study
 
