@@ -1,5 +1,5 @@
-# Run by "Unit Circle Study (shortcut setup).cmd".
-# Adds "Unit Circle Study" shortcuts (theta icon) to the Desktop and Start menu that open the app in its
+# Run by "Set up Unit Circle Study.cmd".
+# Adds "Unit Circle Study" shortcuts (theta icon) to the app folder, Desktop and Start menu that open the app in its
 # own window (Edge or Chrome app mode, your normal browser profile), then opens the app.
 # It only uses programs that come with Windows or the browser, so Smart App Control allows it.
 $ErrorActionPreference = "Stop"
@@ -24,7 +24,7 @@ $appArgs = '--app="' + $index + '"'
 # Create (or repair, if the folder moved) the shortcuts
 $sh = New-Object -ComObject WScript.Shell
 $made = @()
-foreach ($folder in [Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Programs")) {
+foreach ($folder in $dir, [Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Programs")) {
   $path = Join-Path $folder "Unit Circle Study.lnk"
   $l = $sh.CreateShortcut($path)
   if ((Test-Path $path) -and $l.TargetPath -eq $browser -and $l.Arguments -eq $appArgs -and $l.IconLocation -eq $icon) { continue }
@@ -40,8 +40,8 @@ foreach ($folder in [Environment]::GetFolderPath("Desktop"), [Environment]::GetF
 Start-Process $browser $appArgs
 if ($made.Count -gt 0) {
   Write-Output ""
-  Write-Output "  Added a 'Unit Circle Study' shortcut to your Desktop and Start menu."
-  Write-Output "  Open the app from there from now on. If you move this folder, run this file again."
+  Write-Output "  Added a 'Unit Circle Study' shortcut (theta icon) to this folder, your Desktop and Start menu."
+  Write-Output "  Open the app from any of them from now on. If you move this folder, run this file again."
   Start-Sleep -Seconds 6
 }
 exit 0

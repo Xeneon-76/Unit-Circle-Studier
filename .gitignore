@@ -1,0 +1,4 @@
+# Made on each PC by "Set up Unit Circle Study.cmd" (holds that PC's folder path)
+/Unit Circle Study.lnk
+# Optional WebView2 launcher build (launcher/build.ps1): unsigned, so Smart App Control blocks it
+/Unit Circle Study.exe
