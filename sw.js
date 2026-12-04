@@ -1,8 +1,8 @@
 /* Offline support: serve from the network when online (so updates show up right away),
    fall back to the cached copy when offline. */
-const CACHE = "unit-circle-study-v1";
+const CACHE = "unit-circle-study-v2";
 const FILES = [
-  "./", "index.html", "manifest.webmanifest", "icons/icon.svg", "css/styles.css",
+  "./", "index.html", "manifest.webmanifest", "icons/icon.svg", "icons/icon-32.png", "icons/icon-192.png", "icons/icon-512.png", "css/styles.css",
   "js/trig.js", "js/unitcircle.js", "js/slider.js", "js/study.js", "js/practice.js", "js/app.js",
 ];
 

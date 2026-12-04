@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#111111"/>
-  <text x="256" y="270" text-anchor="middle" dominant-baseline="middle" font-family="Cambria, 'Times New Roman', Georgia, serif" font-size="400" fill="#ffffff">θ</text>
+  <rect width="512" height="512" rx="102" fill="#111111"/>
+  <!-- θ: oval ring + crossbar (same geometry as launcher/make-icon.ps1) -->
+  <ellipse cx="256" cy="256" rx="100" ry="156" fill="none" stroke="#ffffff" stroke-width="56"/>
+  <rect x="156" y="228" width="200" height="56" fill="#ffffff"/>
 </svg>
