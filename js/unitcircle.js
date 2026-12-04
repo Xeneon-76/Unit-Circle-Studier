@@ -120,8 +120,8 @@
         text(g, lx, ly, T.plain(unit === "deg" ? shown + "°" : T.degToRadStr(shown)), "uc-label uc-label-rad");
       }
       if (opts.showCoords) {
-        const cx = px(d, R + 62), cy = py(d, R + 60);
-        htmlLabel(g, cx, cy, coordHtml(d, true), "uc-coord");
+        const cx = px(d, R + 72), cy = py(d, R + 60);
+        htmlLabel(g, cx, cy, coordHtml(d, false), "uc-coord"); // stacked fractions, like the rest of the app
       }
       el("circle", { cx: px(d), cy: py(d), r: 3, class: "uc-dot" }, g);
       if (opts.onSelect) {
