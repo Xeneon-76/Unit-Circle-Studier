@@ -9,7 +9,7 @@
     try { document.documentElement.dataset.theme = localStorage.getItem("trigstudy.theme") || "light"; }
     catch (e) { document.documentElement.dataset.theme = "light"; }
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body>
   <header class="topbar">
@@ -96,6 +96,18 @@
                 </div>
               </div>
             </div>
+            <div class="fn-section">
+              <label class="check"><input type="checkbox" id="angles-on" /> Choose angles</label>
+              <div class="set-opts" id="angles-opts">
+                <div class="chip-block">
+                  <div class="chip-row angle-chips" id="angle-chips"></div>
+                  <div class="chip-actions">
+                    <button class="small-btn" id="angles-all">Select all</button>
+                    <button class="small-btn" id="angles-none">Clear</button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <p class="error-text" id="fn-error"></p>
           </div>
 
@@ -131,6 +143,10 @@
                 <button class="seg-btn" data-unit="deg">Degrees</button>
                 <button class="seg-btn" data-unit="mixed">Mixed</button>
               </div>
+            </div>
+
+            <div class="setting">
+              <label class="check"><input type="checkbox" id="wrap-on" /> Include negative angles and angles past 2π</label>
             </div>
 
             <div class="setting">
@@ -220,11 +236,11 @@
     </div>
   </div>
 
-  <script src="js/trig.js?v=3"></script>
-  <script src="js/unitcircle.js?v=3"></script>
-  <script src="js/slider.js?v=3"></script>
-  <script src="js/study.js?v=3"></script>
-  <script src="js/practice.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/trig.js?v=5"></script>
+  <script src="js/unitcircle.js?v=5"></script>
+  <script src="js/slider.js?v=5"></script>
+  <script src="js/study.js?v=5"></script>
+  <script src="js/practice.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

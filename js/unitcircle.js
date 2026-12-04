@@ -49,7 +49,7 @@
 
   /**
    * Render a unit circle into `container`.
-   * opts.selected     – angle in degrees to highlight (may be negative, e.g. -45)
+   * opts.selected     – angle in degrees to highlight (may be negative or past 360, e.g. -45, 390)
    * opts.onSelect     – click handler (deg) for the angle points; makes the circle interactive
    * opts.showCoords   – show (cos, sin) next to every point
    * opts.unit         – "rad" | "deg" | "both" for the angle labels
@@ -86,7 +86,13 @@
         const large = Math.abs(sel) > 180 ? 1 : 0;
         const sweep = sel > 0 ? 0 : 1; // SVG y is flipped: CCW on screen = sweep 0
         if (Math.abs(sel) >= 360) {
-          el("circle", { cx: 0, cy: 0, r, class: "uc-sweep" }, g);
+          // more than a full turn: a spiral that widens a little each turn, so the turns can be counted
+          const step = sel > 0 ? 4 : -4;
+          const pt = (t) => { const rr = r + (7 * Math.abs(t)) / 360; return px(t, rr).toFixed(2) + " " + py(t, rr).toFixed(2); };
+          let d = "M " + pt(0);
+          for (let t = step; Math.abs(t) < Math.abs(sel); t += step) d += " L " + pt(t);
+          d += " L " + pt(sel);
+          el("path", { d, class: "uc-sweep", "marker-end": "url(#uc-arrow)" }, g);
         } else {
           el("path", {
             d: `M ${r} 0 A ${r} ${r} 0 ${large} ${sweep} ${px(sel, r)} ${py(sel, r)}`,
@@ -111,8 +117,8 @@
     POINTS.forEach((d) => {
       const g = el("g", { class: "uc-point" + (selNorm === d ? " selected" : ""), "data-deg": d }, svg);
       const lx = px(d, R + 24), ly = py(d, R + 24);
-      // A highlighted negative angle (e.g. arcsin results) keeps its own name, like −π/6
-      const shown = selNorm === d && hasSel && sel < 0 ? sel : d;
+      // A highlighted angle outside one turn (arcsin results, coterminal practice angles) keeps its own name, like −π/6 or 13π/6
+      const shown = selNorm === d && hasSel && (sel < 0 || sel >= 360) ? sel : d;
       if (unit === "both") {
         text(g, lx, ly - 6, T.plain(T.degToRadStr(shown)), "uc-label uc-label-rad");
         text(g, lx, ly + 7, T.plain(shown + "°"), "uc-label uc-label-deg");

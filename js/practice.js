@@ -19,7 +19,13 @@
     coef: "none",
     regularOn: true,
     arcOn: false,
+    anglesOn: false,                       // only ask the angles picked below
+    angles: [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330],
+    wrapOn: false,                         // also use negative angles and angles past 2π
   };
+
+  const BASE_ANGLES = T.ANGLES.filter((a) => a < 360);
+  const norm = (deg) => ((deg % 360) + 360) % 360;
 
   // Coefficients put in front of the function when that setting is on
   const COEFS = {
@@ -85,6 +91,36 @@
     $("fn-error").textContent = "";
   }
 
+  function renderAngleChips() {
+    const row = $("angle-chips");
+    const sel = settings.angles;
+    row.innerHTML = BASE_ANGLES.map((d) => {
+      const label = settings.unit === "deg" ? T.plain(d + "°") : T.plain(T.degToRadStr(d));
+      return '<button class="chip' + (sel.includes(d) ? " on" : "") + '" data-deg="' + d + '" aria-pressed="' + sel.includes(d) + '">' + label + "</button>";
+    }).join("");
+    row.querySelectorAll(".chip").forEach((c) =>
+      c.addEventListener("click", () => {
+        const d = +c.dataset.deg;
+        const cur = settings.angles.includes(d) ? settings.angles.filter((a) => a !== d) : settings.angles.concat(d);
+        setAngles(cur);
+      })
+    );
+    $("angles-on").checked = settings.anglesOn;
+    $("angles-opts").classList.toggle("disabled", !settings.anglesOn);
+  }
+
+  function setAngles(list) {
+    settings.angles = BASE_ANGLES.filter((d) => list.includes(d));
+    saveSettings();
+    renderAngleChips();
+    $("fn-error").textContent = "";
+  }
+
+  /** Angles that questions may use (all of them unless "Choose angles" is on). */
+  function activeAngles() {
+    return settings.anglesOn ? settings.angles.slice() : BASE_ANGLES.slice();
+  }
+
   /** Functions that will be asked: the selected ones from each switched-on set. */
   function activeSets() {
     return {
@@ -102,7 +138,9 @@
     $("timer-on").checked = settings.timerOn;
     $("timer-opts").classList.toggle("disabled", !settings.timerOn);
     if (sliders.timer) sliders.timer.setValue(settings.timerSecs);
+    $("wrap-on").checked = settings.wrapOn;
     renderChips();
+    renderAngleChips();
   }
 
   function bindSeg(groupSel, attr, key) {
@@ -167,19 +205,32 @@
     };
   }
 
-  function buildPool(sets) {
+  /** Every question the chosen functions and angles allow. Arc questions are kept when
+   *  the angle they evaluate to (e.g. −π/3, the same spot as 5π/3) is one of the angles. */
+  function buildPool(sets, angles) {
     const pool = [];
     sets.regular.forEach((fn) =>
-      T.ANGLES.filter((d) => d < 360).forEach((deg) => pool.push({ kind: "regular", fn, deg })));
+      angles.forEach((deg) => pool.push({ kind: "regular", fn, deg })));
     sets.arc.forEach((fn) =>
-      T.ARC_TABLE[fn].forEach((r) => pool.push({ kind: "arc", fn, deg: r.deg, input: r.input })));
+      T.ARC_TABLE[fn].filter((r) => angles.includes(norm(r.deg)))
+        .forEach((r) => pool.push({ kind: "arc", fn, deg: r.deg, input: r.input })));
     return pool;
+  }
+
+  /** A coterminal version of an angle: sometimes as is, otherwise ±1 or ±2 full turns. */
+  function wrapAngle(deg) {
+    const r = Math.random();
+    if (r < 0.2) return deg;
+    if (r < 0.5) return deg + 360;
+    if (r < 0.8) return deg - 360;
+    if (r < 0.9) return deg + 720;
+    return deg - 720;
   }
 
   const specKey = (s) => s.kind + s.fn + s.deg + (s.input || "");
 
-  function buildRound(sets, count) {
-    const pool = buildPool(sets);
+  function buildRound(sets, count, opts) {
+    const pool = buildPool(sets, opts.angles);
     const out = [];
     let bag = [];
     while (out.length < count) {
@@ -192,14 +243,15 @@
       }
       out.push(next);
     }
-    return out.map(makeQuestion);
+    // only regular questions take other turns: arc answers are always the principal angle
+    return out.map((sp) => makeQuestion(opts.wrap && sp.kind === "regular" ? Object.assign({}, sp, { deg: wrapAngle(sp.deg) }) : sp));
   }
 
   /* =================== Rendering helpers =================== */
 
   function promptHtml(q) {
     const arg = q.kind === "regular"
-      ? (q.unit === "deg" ? q.deg + "°" : fmt(T.degToRadStr(q.deg)))
+      ? (q.unit === "deg" ? T.plain(q.deg + "°") : fmt(T.degToRadStr(q.deg)))
       : fmt(q.input);
     return coefHtml(q) + '<span class="fn">' + q.fn + '</span><span class="paren">(</span>' + arg + '<span class="paren">)</span>';
   }
@@ -225,13 +277,20 @@
 
   /** Step-by-step explanation, one short line per step. */
   function explanation(q) {
-    const d = ((q.deg % 360) + 360) % 360;
+    const d = norm(q.deg);
     const pt = nw("(" + fmt(T.exact("cos", d)) + ", " + fmt(T.exact("sin", d)) + ")");
-    const angle = nw(fmt(T.degToRadStr(q.deg))) + " (" + T.plain(q.deg + "°") + ")";
+    const angleOf = (x) => nw(fmt(T.degToRadStr(x))) + " (" + T.plain(x + "°") + ")";
+    const angle = angleOf(q.deg);
     const bare = Object.assign({}, q, { coef: null });
     const lines = [];
     if (q.kind === "regular") {
-      lines.push("At " + angle + ", the point on the circle is " + pt + ".");
+      if (q.deg !== d) {
+        // a negative angle or one past 2π: bring it back to one turn first
+        const turns = (q.deg - d) / 360;
+        lines.push(angle + " is the same position as " + angleOf(d) + ": " + (turns > 0 ? "subtract " : "add ") +
+          nw(fmt(T.piFracStr(2 * Math.abs(turns), 1))) + ".");
+      }
+      lines.push("At " + angleOf(d) + ", the point on the circle is " + pt + ".");
       lines.push("Since " + nw(q.fn + " = " + FN_MEANING[q.fn]) + ", " + nw(promptHtml(bare) + " = " + fmt(q.baseStr)) + ".");
     } else {
       const base = q.fn.slice(3);
@@ -251,7 +310,7 @@
     if (q.kind === "arc") {
       // the same answer in the other unit, after any coefficient
       const [n, m] = q.coef || [1, 1];
-      const other = q.unit === "deg" ? fmt(T.piFracStr(q.deg * n, 180 * m)) : +((q.deg * n) / m).toFixed(2) + "°";
+      const other = q.unit === "deg" ? fmt(T.piFracStr(q.deg * n, 180 * m)) : T.plain(+((q.deg * n) / m).toFixed(2) + "°");
       s += ' <span class="muted">(' + other + ")</span>";
     }
     return s;
@@ -657,8 +716,19 @@
       $("fn-error").textContent = "Pick at least one function.";
       return;
     }
+    const angles = activeAngles();
+    if (!angles.length) {
+      $("fn-error").textContent = "Pick at least one angle.";
+      return;
+    }
+    const opts = { angles, wrap: settings.wrapOn };
+    if (!buildPool(sets, angles).length) {
+      $("fn-error").textContent = "None of the chosen functions give those angles. Pick more angles.";
+      return;
+    }
     quiz.sets = sets;
-    startRound(buildRound(sets, settings.count));
+    quiz.opts = opts;
+    startRound(buildRound(sets, settings.count, opts));
   }
 
   function init() {
@@ -693,12 +763,16 @@
       onChange: (v) => { settings.timerSecs = clampInt(v, 1, 3600, DEFAULTS.timerSecs); saveSettings(); },
     });
     $("timer-on").addEventListener("change", (e) => { settings.timerOn = e.target.checked; saveSettings(); syncSetupUI(); });
+    $("angles-on").addEventListener("change", (e) => { settings.anglesOn = e.target.checked; saveSettings(); renderAngleChips(); $("fn-error").textContent = ""; });
+    $("angles-all").addEventListener("click", () => setAngles(BASE_ANGLES));
+    $("angles-none").addEventListener("click", () => setAngles([]));
+    $("wrap-on").addEventListener("change", (e) => { settings.wrapOn = e.target.checked; saveSettings(); });
 
     $("start-btn").addEventListener("click", startFromSettings);
     $("submit-btn").addEventListener("click", () => (quiz.locked ? next() : submit()));
     $("quit-btn").addEventListener("click", () => finish("Practice ended early"));
 
-    $("again-btn").addEventListener("click", () => startRound(buildRound(quiz.sets, quiz.questions.length)));
+    $("again-btn").addEventListener("click", () => startRound(buildRound(quiz.sets, quiz.questions.length, quiz.opts)));
     $("missed-btn").addEventListener("click", () => {
       const missed = quiz.questions.filter((q) => !q.correct).map(freshCopy);
       if (missed.length) startRound(shuffle(missed));

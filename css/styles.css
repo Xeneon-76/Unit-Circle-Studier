@@ -251,6 +251,9 @@ html[data-theme="dark"] .seg-ind { background: #333333; }
 .set-opts.disabled { opacity: 0.4; pointer-events: none; }
 .chip-block { display: flex; flex-direction: column; align-items: center; width: fit-content; max-width: 100%; margin: 0 auto; }
 .chip-actions { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+/* angle chips: two even rows of 8 (first and second half of the circle) */
+.angle-chips { display: grid; grid-template-columns: repeat(8, 1fr); }
+.angle-chips .chip { padding-left: 4px; padding-right: 4px; text-align: center; white-space: nowrap; }
 .small-btn {
   border: 1px solid var(--line); background: var(--card); padding: 5px 14px; border-radius: var(--card-inner-r);
   font-size: 0.85rem; font-weight: 600;
