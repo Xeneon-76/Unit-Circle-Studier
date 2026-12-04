@@ -13,7 +13,7 @@ Your settings are saved between sessions.
 - The first time, Windows may say "Windows protected your PC" because the program isn't signed. Click **More info → Run anyway**.
 - It needs Microsoft Edge (built into Windows) or Chrome. On a Mac, open `index.html` instead.
 
-The launcher is a tiny C# program in `launcher/`. To rebuild it after changing it, run `launcheruild.ps1`
+The launcher is a tiny C# program in `launcher/`. To rebuild it after changing it, run `launcher\build.ps1`
 (and `launcher\make-icon.ps1` to redraw the icon).
 
 ## Use it online
