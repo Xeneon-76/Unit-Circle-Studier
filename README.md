@@ -2,13 +2,24 @@
 
 A small study app for unit-circle trig values. It's plain HTML, CSS and JavaScript, with no build step and nothing to install.
 
-## Use it
+## Download (Windows)
 
-**Open the app: https://xeneon-76.github.io/Unit-Circle-Studier/**
+**[Download the zip](https://github.com/Xeneon-76/Unit-Circle-Studier/archive/refs/heads/main.zip)**, unzip it, and double-click
+**Unit Circle Study.exe** (the θ icon). The app opens in its own window, like a desktop app, with no tabs or address bar.
+Your settings are saved between sessions.
 
-It runs in the browser with nothing to download. To keep it like an app, use your browser's
-**Install** option (the install icon in Chrome/Edge's address bar, or **Share → Add to Home Screen** on iPhone).
-Once it has loaded, it also works offline.
+- Keep the .exe in the unzipped folder with the other files. You can right-click it → **Send to → Desktop (create shortcut)**
+  to launch it from your desktop or pin it to the taskbar.
+- The first time, Windows may say "Windows protected your PC" because the program isn't signed. Click **More info → Run anyway**.
+- It needs Microsoft Edge (built into Windows) or Chrome. On a Mac, open `index.html` instead.
+
+The launcher is a tiny C# program in `launcher/`. To rebuild it after changing it, run `launcheruild.ps1`
+(and `launcher\make-icon.ps1` to redraw the icon).
+
+## Use it online
+
+https://xeneon-76.github.io/Unit-Circle-Studier/ (once GitHub Pages is turned on). It can be installed from the browser too,
+and works offline after the first visit.
 
 ## Run it locally
 
