@@ -5,16 +5,20 @@ A small study app for unit-circle trig values. It's plain HTML, CSS and JavaScri
 ## Download (Windows)
 
 **[Download the zip](https://github.com/Xeneon-76/Unit-Circle-Studier/archive/refs/heads/main.zip)**, unzip it, and double-click
-**Unit Circle Study.exe** (the θ icon). The app opens in its own window, like a desktop app, with no tabs or address bar.
-Your settings are saved between sessions.
+**Unit Circle Study.exe** (the θ icon). The app opens in its own window, like a desktop app, with no browser, tabs or
+sign-in prompts. Your settings are saved between sessions.
 
-- Keep the .exe in the unzipped folder with the other files. You can right-click it → **Send to → Desktop (create shortcut)**
-  to launch it from your desktop or pin it to the taskbar.
+- Keep the .exe in the unzipped folder with the other files (it uses `index.html` and `launcher\webview2`).
+  You can right-click it → **Send to → Desktop (create shortcut)**, or pin the open window to the taskbar.
 - The first time, Windows may say "Windows protected your PC" because the program isn't signed. Click **More info → Run anyway**.
-- It needs Microsoft Edge (built into Windows) or Chrome. On a Mac, open `index.html` instead.
+- If Windows says **Smart App Control blocked** it, that setting doesn't allow unsigned programs at all. Use the
+  [online version](#use-it-online) and choose **Install app** in Edge or Chrome instead: you get the same app window and θ icon.
+- It runs on WebView2, the browser engine built into Windows 10 and 11. If that's missing, it opens the app in Edge or Chrome.
+  On a Mac, open `index.html` instead.
 
-The launcher is a tiny C# program in `launcher/`. To rebuild it after changing it, run `launcher\build.ps1`
-(and `launcher\make-icon.ps1` to redraw the icon).
+The launcher is a small C# program in `launcher/`. To rebuild it after changing it, run `launcher\build.ps1`
+(and `launcher\make-icon.ps1` to redraw the icon). `launcher\webview2` holds Microsoft's WebView2 SDK files
+(from the Microsoft.Web.WebView2 NuGet package, BSD-style license in that folder).
 
 ## Use it online
 
