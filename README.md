@@ -2,15 +2,21 @@
 
 A small study app for unit-circle trig values. It's plain HTML, CSS and JavaScript, with no build step and nothing to install.
 
-## Run it
+## Use it
 
-Open `index.html` in a browser, or serve the folder:
+**Open the app: https://xeneon-76.github.io/Unit-Circle-Studier/**
+
+It runs in the browser with nothing to download. To keep it like an app, use your browser's
+**Install** option (the install icon in Chrome/Edge's address bar, or **Share → Add to Home Screen** on iPhone).
+Once it has loaded, it also works offline.
+
+## Run it locally
+
+Serve the folder and visit http://localhost:8765:
 
 ```
 python -m http.server 8765
 ```
-
-and visit http://localhost:8765.
 
 ## Study
 
