@@ -570,7 +570,7 @@
     if (q.correct) {
       $("answer-area").classList.add("right");
       fb.className = "feedback good";
-      fb.innerHTML = "✓ Correct! <strong>" + answerLine(q) + "</strong>" +
+      fb.innerHTML = '<span class="fb-check">✓</span> Correct! <strong>' + answerLine(q) + "</strong>" +
         ' <button class="link-btn" id="fb-circle">Show on unit circle</button>';
       $("submit-btn").textContent = isLast() ? "See results" : "Next";
       quiz.advanceTimer = true; // wait for Next / Enter
